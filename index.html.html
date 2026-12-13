@@ -1,0 +1,2820 @@
+
+```html
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>KAIJU: King of Tokyo 3D — Online & Pass-and-Play</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700;800&family=Orbitron:wght@600;700;900&display=swap" rel="stylesheet" />
+
+  <!-- PeerJS for Room-Code Online Multiplayer -->
+  <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"></script>
+
+  <!-- Three.js ES Module Import Map -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.173.0/build/three.module.js"
+      }
+    }
+  </script>
+
+  <style>
+    :root {
+      --bg-dark: #090d1a;
+      --glass: rgba(12, 18, 36, 0.84);
+      --glass-strong: rgba(10, 15, 30, 0.93);
+      --border: rgba(255, 190, 95, 0.28);
+      --border-cyan: rgba(0, 240, 255, 0.35);
+      --neon-cyan: #00f0ff;
+      --neon-pink: #ff2a85;
+      --neon-gold: #ffd166;
+      --neon-orange: #ff7b47;
+      --neon-green: #06d6a0;
+      --neon-red: #ff4757;
+      --neon-purple: #a855f7;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      font-family: 'Kanit', system-ui, sans-serif;
+      background: linear-gradient(180deg, #28142b 0%, #0d1224 100%);
+      color: var(--text-main);
+      min-height: 100vh;
+      overflow-x: hidden;
+      user-select: none;
+    }
+
+    .hidden { display: none !important; }
+    .font-sci { font-family: 'Orbitron', 'Kanit', sans-serif; }
+
+    /* Buttons */
+    .btn {
+      font-family: 'Kanit', sans-serif;
+      font-weight: 600;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 16px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      font-size: 0.94rem;
+      transition: transform 0.14s, box-shadow 0.16s, opacity 0.16s;
+      color: #fff;
+    }
+    .btn:active:not(:disabled) { transform: scale(0.96); }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; filter: grayscale(0.5); }
+
+    .btn-primary { background: linear-gradient(135deg, #00c6ff, #0072ff); box-shadow: 0 4px 14px rgba(0, 114, 255, 0.4); }
+    .btn-danger  { background: linear-gradient(135deg, #ff2a85, #d90429); box-shadow: 0 4px 14px rgba(255, 42, 133, 0.4); }
+    .btn-success { background: linear-gradient(135deg, #06d6a0, #059669); box-shadow: 0 4px 14px rgba(6, 214, 160, 0.4); }
+    .btn-gold    { background: linear-gradient(135deg, #fbbf24, #ea580c); color: #111; box-shadow: 0 4px 14px rgba(251, 191, 36, 0.4); }
+    .btn-ghost   { background: rgba(255, 255, 255, 0.09); border: 1px solid rgba(255, 255, 255, 0.18); }
+
+    /* ================= HOME / LOBBY SCREEN ================= */
+    #setup-screen {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 20px 14px 48px;
+      position: relative;
+      z-index: 5;
+    }
+
+    .hero-banner {
+      text-align: center;
+      padding: 22px 18px;
+      border-radius: 20px;
+      background: linear-gradient(145deg, rgba(255, 123, 71, 0.2), rgba(15, 22, 46, 0.94));
+      border: 2px solid rgba(255, 190, 95, 0.45);
+      box-shadow: 0 12px 35px rgba(0, 0, 0, 0.45);
+      margin-bottom: 18px;
+    }
+    .hero-banner h1 {
+      font-size: clamp(1.65rem, 4.5vw, 2.7rem);
+      font-weight: 900;
+      background: linear-gradient(90deg, #ffd166, #ff7b47, #ff2a85);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .hero-banner p { color: #cbd5e1; font-size: 0.94rem; margin-top: 4px; }
+
+    .mode-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    @media (max-width: 600px) { .mode-tabs { grid-template-columns: 1fr; } }
+
+    .mode-tab {
+      background: rgba(15, 22, 44, 0.9);
+      border: 2px solid rgba(255, 255, 255, 0.12);
+      border-radius: 14px;
+      padding: 14px 12px;
+      color: #cbd5e1;
+      cursor: pointer;
+      text-align: center;
+      font-family: 'Kanit', sans-serif;
+      transition: all 0.2s;
+    }
+    .mode-tab strong { display: block; font-size: 1.02rem; color: #fff; margin-bottom: 2px; }
+    .mode-tab span { font-size: 0.78rem; }
+    .mode-tab.active {
+      border-color: var(--neon-gold);
+      background: linear-gradient(160deg, rgba(255, 123, 71, 0.22), rgba(20, 28, 56, 0.95));
+      box-shadow: 0 0 20px rgba(255, 190, 95, 0.25);
+    }
+
+    .setup-card {
+      background: var(--glass-strong);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+    .setup-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--neon-gold);
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .setup-input {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(6, 10, 22, 0.8);
+      color: #fff;
+      font-family: 'Kanit', sans-serif;
+      font-size: 1rem;
+      outline: none;
+    }
+    .setup-input:focus { border-color: var(--neon-cyan); }
+
+    .count-selector { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    @media (max-width: 520px) { .count-selector { grid-template-columns: repeat(2, 1fr); } }
+    .count-btn {
+      padding: 11px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 2px solid rgba(255, 255, 255, 0.1);
+      color: #fff;
+      font-family: 'Kanit', sans-serif;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .count-btn.active { border-color: var(--neon-cyan); background: rgba(0, 240, 255, 0.16); color: var(--neon-cyan); }
+
+    .players-setup-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+      gap: 12px;
+    }
+    .player-setup-box {
+      background: rgba(22, 31, 58, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 13px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .kaiju-picker { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+    .kaiju-opt {
+      aspect-ratio: 1;
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 2px solid transparent;
+      font-size: 1.35rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .kaiju-opt.selected { border-color: var(--neon-orange); background: rgba(255, 123, 71, 0.25); transform: scale(1.06); }
+
+    .room-code-big {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 2.2rem;
+      font-weight: 900;
+      letter-spacing: 6px;
+      color: var(--neon-gold);
+      background: rgba(0, 0, 0, 0.45);
+      border: 2px dashed var(--neon-gold);
+      padding: 10px 22px;
+      border-radius: 14px;
+      display: inline-block;
+    }
+
+    .lobby-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .lobby-slot {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* ================= FULLSCREEN 3D GAME VIEWPORT + HUD ================= */
+    #game-screen {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    #world-3d-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 1;
+      touch-action: none;
+    }
+
+    #world-popups {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 4;
+      overflow: hidden;
+    }
+    .world-popup {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      font-weight: 800;
+      font-size: 1.05rem;
+      padding: 3px 10px;
+      border-radius: 999px;
+      text-shadow: 0 2px 6px #000;
+      white-space: nowrap;
+      animation: floatUp3D 1.3s ease-out forwards;
+    }
+    .world-popup.dmg { color: #ff5c77; background: rgba(45, 5, 12, 0.85); border: 1px solid #ff4757; }
+    .world-popup.heal { color: #34d399; background: rgba(5, 40, 28, 0.85); border: 1px solid #10b981; }
+    .world-popup.vp { color: #fde047; background: rgba(45, 32, 5, 0.88); border: 1px solid #fbbf24; }
+    .world-popup.kill { color: #fef08a; background: rgba(127, 29, 29, 0.95); border: 1px solid #ef4444; font-size: 1.2rem; }
+    .world-popup.block { color: #93c5fd; background: rgba(15, 23, 42, 0.88); border: 1px solid #60a5fa; }
+    @keyframes floatUp3D {
+      0% { opacity: 0; transform: translate(-50%, 0%) scale(0.7); }
+      20% { opacity: 1; transform: translate(-50%, -50%) scale(1.1); }
+      100% { opacity: 0; transform: translate(-50%, -180%) scale(0.95); }
+    }
+
+    /* HUD Overlay Shell */
+    .hud-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 8px;
+      gap: 6px;
+    }
+    .hud-interactive { pointer-events: auto; }
+
+    /* Top HUD Bar */
+    .hud-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
+      background: var(--glass);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 6px 12px;
+    }
+    .hud-brand { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+    .hud-brand strong {
+      font-size: 0.95rem;
+      background: linear-gradient(90deg, #ffd166, #ff7b47);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .pill {
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      background: rgba(0, 240, 255, 0.14);
+      border: 1px solid rgba(0, 240, 255, 0.35);
+      color: var(--neon-cyan);
+    }
+    .pill-gold {
+      background: rgba(251, 191, 36, 0.16);
+      border-color: var(--neon-gold);
+      color: var(--neon-gold);
+    }
+
+    .phase-stepper { display: flex; gap: 4px; flex-wrap: wrap; }
+    .phase-step {
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-muted);
+    }
+    .phase-step.active {
+      background: rgba(255, 42, 133, 0.25);
+      border: 1px solid var(--neon-pink);
+      color: #fff;
+    }
+    .phase-step.done { color: var(--neon-green); }
+
+    .hud-top-btns { display: flex; gap: 5px; flex-wrap: wrap; }
+    .hud-top-btns .btn { padding: 5px 10px; font-size: 0.78rem; border-radius: 8px; }
+
+    /* Middle Perimeter Rails (Left Roster + Right Log) */
+    .hud-middle {
+      flex: 1;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    /* Compact Left Player Cards */
+    .hud-roster {
+      width: 215px;
+      max-height: 100%;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      background: var(--glass);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 7px;
+    }
+    .hud-roster::-webkit-scrollbar { width: 4px; }
+    .hud-roster::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 999px; }
+
+    .mini-pc {
+      background: rgba(20, 28, 52, 0.88);
+      border: 1.5px solid rgba(255, 255, 255, 0.1);
+      border-radius: 9px;
+      padding: 5px 7px;
+      font-size: 0.72rem;
+    }
+    .mini-pc.active { border-color: var(--neon-cyan); box-shadow: 0 0 12px rgba(0, 240, 255, 0.25); }
+    .mini-pc.in-city { border-color: var(--neon-orange); }
+    .mini-pc.dead { opacity: 0.42; filter: grayscale(0.95); }
+
+    .mini-pc-head { display: flex; justify-content: space-between; align-items: center; gap: 4px; margin-bottom: 3px; }
+    .mini-pc-name { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 112px; }
+    .mini-badge { font-size: 0.62rem; padding: 1px 5px; border-radius: 999px; font-weight: 700; }
+    .mini-badge.city { background: rgba(255, 123, 71, 0.25); color: #ffb088; border: 1px solid var(--neon-orange); }
+    .mini-badge.outer { background: rgba(148, 163, 184, 0.16); color: #cbd5e1; }
+    .mini-badge.dead { background: rgba(255, 71, 87, 0.22); color: #ff8a95; }
+
+    .mini-bars { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-bottom: 3px; }
+    .bar-track { height: 4px; background: rgba(255, 255, 255, 0.12); border-radius: 999px; overflow: hidden; margin-top: 1px; }
+    .bar-fill { height: 100%; border-radius: 999px; transition: width 0.3s; }
+    .fill-hp { background: linear-gradient(90deg, #ff4757, #06d6a0); }
+    .fill-vp { background: linear-gradient(90deg, #f59e0b, #fde047); }
+    .mini-stats { display: flex; gap: 6px; color: #cbd5e1; font-size: 0.66rem; }
+    .mini-items { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 3px; }
+    .mini-item-tag { background: rgba(168, 85, 247, 0.22); border: 1px solid rgba(168, 85, 247, 0.45); border-radius: 4px; padding: 0px 4px; font-size: 0.6rem; }
+
+    /* Compact Right Log */
+    .hud-log {
+      width: 235px;
+      max-height: 100%;
+      display: flex;
+      flex-direction: column;
+      background: var(--glass);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 7px;
+    }
+    .hud-log-feed {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      max-height: 36vh;
+    }
+    .hud-log-feed::-webkit-scrollbar { width: 4px; }
+    .hud-log-feed::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 999px; }
+
+    .log-item {
+      font-size: 0.7rem;
+      padding: 5px 7px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.05);
+      border-left: 3px solid var(--neon-cyan);
+      line-height: 1.3;
+    }
+    .log-item.combat { border-left-color: var(--neon-red); background: rgba(255, 71, 87, 0.1); }
+    .log-item.vp { border-left-color: var(--neon-gold); background: rgba(255, 209, 102, 0.09); }
+    .log-item.heal { border-left-color: var(--neon-green); background: rgba(6, 214, 160, 0.09); }
+    .log-item.city { border-left-color: var(--neon-orange); background: rgba(255, 123, 71, 0.12); }
+    .log-item.shop { border-left-color: var(--neon-purple); background: rgba(168, 85, 247, 0.1); }
+    .log-item.turn { border-left-color: #38bdf8; background: rgba(56, 189, 248, 0.15); font-weight: 600; }
+
+    /* Center Floating Action Banner */
+    .center-toast-caption {
+      align-self: flex-start;
+      background: rgba(8, 12, 26, 0.85);
+      border: 1px solid rgba(255, 209, 102, 0.45);
+      padding: 5px 14px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: #fff;
+      text-align: center;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+    }
+
+    /* ================= BOTTOM-CENTER BIG WORKSPACE (SHOP + 3D DICE TRAY) ================= */
+    .hud-bottom-dock {
+      align-self: center;
+      width: 100%;
+      max-width: 780px;
+      background: var(--glass-strong);
+      backdrop-filter: blur(10px);
+      border: 1.5px solid var(--border);
+      border-radius: 16px;
+      padding: 12px 16px;
+      box-shadow: 0 -6px 30px rgba(0, 0, 0, 0.55);
+    }
+
+    .dock-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .dock-turn-who { font-size: 0.98rem; font-weight: 700; display: flex; align-items: center; gap: 7px; }
+    .dock-phase-sub { font-size: 0.8rem; color: var(--neon-cyan); }
+
+    /* Big Shop Grid */
+    .shop-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .shop-card {
+      background: rgba(25, 34, 62, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .shop-card-top { display: flex; justify-content: space-between; align-items: center; }
+    .shop-icon { font-size: 1.7rem; }
+    .shop-price {
+      background: rgba(251, 191, 36, 0.2);
+      border: 1px solid var(--neon-gold);
+      color: var(--neon-gold);
+      font-weight: 700;
+      font-size: 0.8rem;
+      padding: 1px 8px;
+      border-radius: 999px;
+    }
+    .shop-name { font-weight: 700; font-size: 0.94rem; }
+    .shop-desc { font-size: 0.76rem; color: #cbd5e1; line-height: 1.3; }
+    .shop-card .btn { padding: 7px 10px; font-size: 0.84rem; width: 100%; }
+
+    /* 3D Dice Tray (Type 2!) */
+    .dice-3d-wrap {
+      position: relative;
+      width: 100%;
+      height: 128px;
+      background: radial-gradient(ellipse at center, rgba(255, 123, 71, 0.14), rgba(6, 10, 22, 0.82));
+      border: 1.5px solid rgba(0, 240, 255, 0.3);
+      border-radius: 14px;
+      overflow: hidden;
+      margin-bottom: 10px;
+    }
+    #dice-3d-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    .dice-labels-overlay {
+      position: absolute;
+      bottom: 3px;
+      left: 0;
+      right: 0;
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      pointer-events: none;
+      padding: 0 8px;
+    }
+    .die-mini-tag {
+      text-align: center;
+      font-size: 0.68rem;
+      font-weight: 700;
+      color: #cbd5e1;
+      text-shadow: 0 1px 4px #000;
+    }
+    .die-mini-tag.locked { color: var(--neon-gold); }
+
+    .dock-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    /* Resolve Grid */
+    .resolve-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .resolve-box {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 10px;
+      padding: 8px 6px;
+      text-align: center;
+    }
+    .resolve-box .val { font-size: 1.3rem; font-weight: 800; }
+    .resolve-box .lbl { font-size: 0.72rem; color: var(--text-muted); }
+
+    /* Mobile Adaptations */
+    .mobile-log-toggle { display: none; }
+    @media (max-width: 860px) {
+      .hud-middle { flex-direction: column; align-items: stretch; }
+      .hud-roster {
+        width: 100%;
+        flex-direction: row;
+        overflow-x: auto;
+        overflow-y: hidden;
+        padding: 5px;
+      }
+      .mini-pc { min-width: 152px; flex-shrink: 0; }
+      .center-toast-caption { align-self: center; font-size: 0.76rem; padding: 4px 10px; }
+      .hud-log { display: none; width: 100%; max-height: 150px; }
+      .hud-log.mobile-open { display: flex; }
+      .mobile-log-toggle { display: inline-flex; }
+      .hud-bottom-dock { padding: 10px; }
+      .shop-grid { grid-template-columns: 1fr; max-height: 220px; overflow-y: auto; }
+      .dice-3d-wrap { height: 108px; }
+      .resolve-grid { grid-template-columns: repeat(2, 1fr); }
+      .phase-stepper { display: none; }
+    }
+
+    /* Modals & Toasts */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(3, 6, 14, 0.82);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+    .modal-box {
+      width: 100%;
+      max-width: 500px;
+      background: linear-gradient(160deg, #161f38, #0c1224);
+      border: 2px solid var(--neon-orange);
+      border-radius: 18px;
+      padding: 22px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.75);
+    }
+    .modal-box.info { max-width: 650px; border-color: var(--neon-cyan); max-height: 86vh; overflow-y: auto; }
+    .modal-box.victory { border-color: var(--neon-gold); text-align: center; }
+    .modal-actions { display: flex; gap: 10px; margin-top: 18px; flex-wrap: wrap; }
+    .modal-actions .btn { flex: 1; min-width: 130px; }
+
+    .toast {
+      position: fixed;
+      top: 64px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(12, 18, 36, 0.96);
+      border: 1px solid var(--neon-cyan);
+      color: #fff;
+      padding: 8px 18px;
+      border-radius: 999px;
+      font-weight: 600;
+      font-size: 0.86rem;
+      z-index: 200;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ==================== SETUP & LOBBY SCREEN ==================== -->
+  <section id="setup-screen">
+    <div class="hero-banner">
+      <div style="font-size: 2.3rem;">🦖🏙️🔥</div>
+      <h1 class="font-sci">KAIJU: KING OF TOKYO 3D</h1>
+      <p>เล่นได้ทั้งบนคอมพิวเตอร์และมือถือ • รองรับเล่นข้ามเครื่องด้วยเลขห้อง & เล่นจอเดียวกัน</p>
+    </div>
+
+    <!-- Mode Tabs -->
+    <div class="mode-tabs">
+      <button class="mode-tab active" id="tab-pass" onclick="switchMode('passplay')">
+        <strong>📱 เล่นเครื่องเดียวกัน</strong>
+        <span>Pass & Play (3–6 คน)</span>
+      </button>
+      <button class="mode-tab" id="tab-host" onclick="switchMode('host')">
+        <strong>👑 สร้างห้องออนไลน์</strong>
+        <span>รับเลขห้อง 4 หลักให้เพื่อนจอย</span>
+      </button>
+      <button class="mode-tab" id="tab-join" onclick="switchMode('join')">
+        <strong>🔑 ใส่เลขห้องเข้าร่วม</strong>
+        <span>จอยห้องเพื่อนด้วยเลข 4 หลัก</span>
+      </button>
+    </div>
+
+    <!-- MODE 1: PASS & PLAY -->
+    <div id="panel-passplay">
+      <div class="setup-card">
+        <div class="setup-title">👥 เลือกจำนวนผู้เล่น (3–6 คน)</div>
+        <div class="count-selector" id="player-count-buttons">
+          <button class="count-btn active" data-count="3">3 คน</button>
+          <button class="count-btn" data-count="4">4 คน</button>
+          <button class="count-btn" data-count="5">5 คน</button>
+          <button class="count-btn" data-count="6">6 คน</button>
+        </div>
+      </div>
+
+      <div class="setup-card">
+        <div class="setup-title">👾 ตั้งชื่อและเลือกตัวละครไคจู (ตาม Roster)</div>
+        <div class="players-setup-grid" id="players-setup-grid"></div>
+      </div>
+
+      <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+        <button class="btn btn-ghost" onclick="openRulesModal()">📖 กติกา</button>
+        <button class="btn btn-gold" style="padding:13px 30px; font-size:1.08rem;" onclick="startPassPlayGame()">
+          🚀 เข้าสู่โตเกียว 3D!
+        </button>
+      </div>
+    </div>
+
+    <!-- MODE 2: HOST ONLINE ROOM -->
+    <div id="panel-host" class="hidden">
+      <div class="setup-card" id="host-create-step">
+        <div class="setup-title">👑 สร้างห้องเล่นออนไลน์</div>
+        <div style="display:grid; gap:12px;">
+          <div>
+            <label style="font-size:0.86rem; color:#cbd5e1;">ชื่อของคุณ:</label>
+            <input class="setup-input" id="host-name-input" value="หัวหน้าห้อง" maxlength="16" />
+          </div>
+          <div>
+            <label style="font-size:0.86rem; color:#cbd5e1;">เลือกไคจูของคุณ:</label>
+            <div class="kaiju-picker" id="host-kaiju-picker" style="margin-top:6px;"></div>
+            <div id="host-kaiju-label" style="font-size:0.82rem; color:var(--neon-cyan); margin-top:4px;"></div>
+          </div>
+          <button class="btn btn-gold" style="padding:12px;" onclick="createOnlineRoom()">
+            🌐 สร้างห้องและรับเลขห้อง 4 หลัก
+          </button>
+        </div>
+      </div>
+
+      <div class="setup-card hidden" id="host-lobby-step">
+        <div class="setup-title">
+          <span>📡 ห้องพร้อมแล้ว! บอกเลขห้องนี้ให้เพื่อนกรอก</span>
+          <button class="btn btn-ghost" style="padding:5px 10px; font-size:0.8rem;" onclick="leaveOnlineLobby()">❌ ปิดห้อง</button>
+        </div>
+        <div style="text-align:center; margin:10px 0;">
+          <div class="room-code-big" id="host-room-code-display">----</div>
+          <div style="margin-top:8px;">
+            <button class="btn btn-primary" style="padding:6px 14px; font-size:0.84rem;" onclick="copyRoomCode()">📋 คัดลอกเลขห้อง</button>
+          </div>
+        </div>
+        <div style="font-size:0.9rem; color:#cbd5e1; margin-top:10px;">
+          ผู้เล่นในห้อง (<span id="lobby-player-count">1</span>/6 คน):
+        </div>
+        <div class="lobby-list" id="host-lobby-list"></div>
+        <div style="display:flex; gap:10px; margin-top:16px; flex-wrap:wrap; justify-content:center;">
+          <button class="btn btn-ghost" onclick="addBotToLobby()">🤖 + เพิ่มบอท AI (ถ้าคนไม่ครบ)</button>
+          <button class="btn btn-success" id="host-start-btn" style="padding:12px 28px;" onclick="startOnlineGame()">
+            🚀 เริ่มเกมออนไลน์ 3D!
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODE 3: JOIN ONLINE ROOM -->
+    <div id="panel-join" class="hidden">
+      <div class="setup-card" id="join-form-step">
+        <div class="setup-title">🔑 ใส่เลขห้อง 4 หลักเพื่อเข้าร่วม</div>
+        <div style="display:grid; gap:12px;">
+          <div>
+            <label style="font-size:0.86rem; color:#cbd5e1;">เลขห้อง 4 หลัก:</label>
+            <input class="setup-input font-sci" id="join-code-input" type="tel" maxlength="4" placeholder="เช่น 4829"
+              style="font-size:1.4rem; text-align:center; letter-spacing:6px;" />
+          </div>
+          <div>
+            <label style="font-size:0.86rem; color:#cbd5e1;">ชื่อของคุณ:</label>
+            <input class="setup-input" id="join-name-input" value="ผู้ท้าชิง" maxlength="16" />
+          </div>
+          <div>
+            <label style="font-size:0.86rem; color:#cbd5e1;">เลือกไคจูของคุณ:</label>
+            <div class="kaiju-picker" id="join-kaiju-picker" style="margin-top:6px;"></div>
+            <div id="join-kaiju-label" style="font-size:0.82rem; color:var(--neon-cyan); margin-top:4px;"></div>
+          </div>
+          <button class="btn btn-primary" id="join-connect-btn" style="padding:12px;" onclick="joinOnlineRoom()">
+            🔗 เชื่อมต่อเข้าห้อง
+          </button>
+        </div>
+      </div>
+
+      <div class="setup-card hidden" id="join-waiting-step">
+        <div class="setup-title">
+          <span>✅ เข้าห้อง <strong id="joined-room-code">----</strong> สำเร็จ!</span>
+          <button class="btn btn-ghost" style="padding:5px 10px; font-size:0.8rem;" onclick="leaveOnlineLobby()">ออก</button>
+        </div>
+        <p style="font-size:0.9rem; color:var(--neon-cyan);">รอหัวหน้าห้องกดเริ่มเกม...</p>
+        <div class="lobby-list" id="join-lobby-list"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 3D GAME SCREEN ==================== -->
+  <section id="game-screen" class="hidden">
+    <canvas id="world-3d-canvas"></canvas>
+    <div id="world-popups"></div>
+
+    <div class="hud-layer">
+      <!-- TOP SLIM BAR -->
+      <header class="hud-top hud-interactive">
+        <div class="hud-brand">
+          <strong>🦖 TOKYO 3D</strong>
+          <span class="pill" id="hud-round">รอบที่ 1</span>
+          <span class="pill pill-gold hidden" id="hud-room-badge">ห้อง: ----</span>
+        </div>
+
+        <div class="phase-stepper" id="phase-stepper">
+          <div class="phase-step" data-phase="1">1. ร้านค้า</div>
+          <div class="phase-step" data-phase="2">2. ทอยเต๋า</div>
+          <div class="phase-step" data-phase="3">3. แสดงผล</div>
+          <div class="phase-step" data-phase="4">4. ยึดเมือง</div>
+        </div>
+
+        <div class="hud-top-btns">
+          <button class="btn btn-ghost" id="cam-toggle-btn" onclick="toggleCameraMode()" title="สลับมุมกล้อง">🎥 มุมผู้เล่น</button>
+          <button class="btn btn-ghost mobile-log-toggle" onclick="toggleMobileLog()">📜</button>
+          <button class="btn btn-ghost" id="mute-btn" onclick="toggleMute()">🔊</button>
+          <button class="btn btn-ghost" onclick="openRulesModal()">📖</button>
+          <button class="btn btn-ghost" onclick="confirmReset()">🔄</button>
+        </div>
+      </header>
+
+      <!-- MIDDLE PERIMETER: LEFT MINI ROSTER | CAPTION | RIGHT MINI LOG -->
+      <div class="hud-middle">
+        <aside class="hud-roster hud-interactive" id="hud-roster"></aside>
+
+        <div class="center-toast-caption" id="arena-caption">⚔️ สมรภูมิใจกลางเมืองโตเกียว 3D</div>
+
+        <aside class="hud-log hud-interactive" id="hud-log">
+          <div style="font-size:0.78rem; font-weight:700; color:var(--neon-gold); margin-bottom:4px;">📜 บันทึกเหตุการณ์</div>
+          <div class="hud-log-feed" id="log-feed"></div>
+        </aside>
+      </div>
+
+      <!-- BOTTOM-CENTER BIG WORKSPACE (SHOP + 3D DICE TRAY) -->
+      <div class="hud-bottom-dock hud-interactive" id="bottom-dock"></div>
+    </div>
+  </section>
+
+  <!-- ==================== PHASE 4: CITY CONTROL MODAL ==================== -->
+  <div id="city-modal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div style="font-size:2.2rem; text-align:center; margin-bottom:6px;">🏙️⚠️</div>
+      <h2 style="text-align:center; color:#ffb088; margin-bottom:8px;">คุณถูกโจมตีในใจกลางเมือง!</h2>
+      <p id="city-modal-desc" style="text-align:center; color:#e2e8f0; font-size:0.95rem; line-height:1.5;"></p>
+      <div class="modal-actions">
+        <button class="btn btn-primary" onclick="sendOrExecCityDecision(false)">🛡️ อยู่ในเมืองต่อ</button>
+        <button class="btn btn-danger" onclick="sendOrExecCityDecision(true)">🏃 หนีออกมารอบนอก</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== RULES MODAL ==================== -->
+  <div id="rules-modal" class="modal-backdrop hidden">
+    <div class="modal-box info">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <h2 style="color:var(--neon-cyan);">📖 กติกา KAIJU: King of Tokyo 3D</h2>
+        <button class="btn btn-ghost" onclick="closeRulesModal()">✖ ปิด</button>
+      </div>
+      <div style="font-size:0.88rem; color:#cbd5e1; display:grid; gap:10px;">
+        <div><strong style="color:var(--neon-gold);">🏆 เงื่อนไขชนะ:</strong> สะสมครบ <strong>20 แต้ม (VP)</strong> หรือเหลือรอดเป็น <strong>คนสุดท้าย</strong> ชนะทันที!</div>
+        <div><strong style="color:var(--neon-gold);">🏙️ ใจกลางเมือง:</strong> คนที่สุ่มเข้าเมืองตอนเริ่มเกมได้เริ่มตาแรก (ยังไม่ได้โบนัสแต้มจนกว่าจะวนกลับมาตาตัวเอง) • อยู่ครบวงรอบรับ <strong>+2 🏆</strong> (+3 กับมงกุฎ) • <strong>ห้ามฮีล HP จาก ❤️ เด็ดขาด</strong></div>
+        <div><strong style="color:var(--neon-gold);">🎲 ลูกเต๋า 3D:</strong> จิ้ม/คลิกที่ตัวลูกเต๋า 3D เพื่อล็อก (🔒) และทอยใหม่ได้สูงสุด 2 ครั้ง • ⚔️ ตี 1 ดาเมจ • ❤️ ฮีล +1 (นอกเมือง) • 🪙 +1 เหรียญ • 1️⃣2️⃣3️⃣ ครบ 3 ลูกได้ 3/4/5 แต้ม (+1 ต่อลูกที่เกิน)</div>
+        <div><strong style="color:var(--neon-gold);">🎥 มุมกล้อง 3D:</strong> กล้องจะหมุนตามมุมมองของตัวละครที่เล่นอยู่ในตานั้นโดยอัตโนมัติ (หรือกด 🎥 มุมขวาบนเพื่อดูภาพรวมเมือง และลากนิ้ว/เมาส์หมุนมุมกล้องเบาๆ ได้)</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== VICTORY MODAL ==================== -->
+  <div id="victory-modal" class="modal-backdrop hidden">
+    <div class="modal-box victory">
+      <div style="font-size:3rem;">👑🏆</div>
+      <h2 class="font-sci" style="color:var(--neon-gold); font-size:1.55rem; margin-bottom:6px;">VICTORY! ราชาแห่งโตเกียว!</h2>
+      <div id="victory-winner-box" style="margin:12px 0;"></div>
+      <div id="victory-scoreboard" style="text-align:left; background:rgba(0,0,0,0.35); border-radius:12px; padding:10px;"></div>
+      <div class="modal-actions">
+        <button class="btn btn-gold" onclick="resetToSetup()">🔄 กลับหน้าหลัก / เล่นใหม่</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-container"></div>
+
+  <script type="module">
+    import * as THREE from 'three';
+
+    // ==================== GAME CONSTANTS (MATCHING MONSTER ROSTER) ====================
+    const KAIJU_ROSTER = [
+      { id: 'kaiju',    emoji: '🦖', name: 'ไคจู',             eng: 'KAIJU',           color: 0x3fa34d, accent: 0x00f0ff },
+      { id: 'dragon',   emoji: '🐉', name: 'มังกร',            eng: 'DRAGON',          color: 0xd62828, accent: 0xf77f00 },
+      { id: 'mecha',    emoji: '🤖', name: 'หุ่นยนต์ยักษ์',     eng: 'MECHA ROBOT',     color: 0x2563eb, accent: 0xf97316 },
+      { id: 'kraken',   emoji: '🐙', name: 'คราเคน',           eng: 'KRAKEN',          color: 0x1f8a8a, accent: 0xfacc15 },
+      { id: 'scorpion', emoji: '🦂', name: 'แมงป่องยักษ์',      eng: 'GIANT SCORPION',  color: 0x5b21b6, accent: 0x22c55e },
+      { id: 'jelly',    emoji: '🪼', name: 'เอเลี่ยนแมงกะพรุน', eng: 'JELLYFISH ALIEN', color: 0xa855f7, accent: 0x38bdf8 }
+    ];
+
+    const DICE_FACES = [
+      { id: 'claw',  icon: '⚔️', label: 'โจมตี',  bg: '#3b0d1e', fg: '#ff477e', sym: '⚔' },
+      { id: 'heart', icon: '❤️', label: 'หัวใจ',   bg: '#083328', fg: '#06d6a0', sym: '♥' },
+      { id: 'coin',  icon: '🪙', label: 'เหรียญ',  bg: '#382706', fg: '#ffd166', sym: '🪙' },
+      { id: '1',     icon: '1️⃣', label: 'เลข 1',  bg: '#102447', fg: '#60a5fa', sym: '1' },
+      { id: '2',     icon: '2️⃣', label: 'เลข 2',  bg: '#1c1d4a', fg: '#a78bfa', sym: '2' },
+      { id: '3',     icon: '3️⃣', label: 'เลข 3',  bg: '#321445', fg: '#f472b6', sym: '3' }
+    ];
+
+    const SHOP_ITEMS = [
+      { id: 'laser', icon: '🔫', name: 'ปืนเลเซอร์', cost: 2, desc: 'พลังโจมตีรวม +1 เมื่อทอยได้หน้าโจมตีอย่างน้อย 1 ลูก' },
+      { id: 'armor', icon: '🛡️', name: 'เกราะเหล็ก', cost: 3, desc: 'ลดความเสียหายที่ได้รับลง 1 หน่วยเสมอ (ขั้นต่ำ 0)' },
+      { id: 'coingen', icon: '⚙️', name: 'เครื่องผลิตเหรียญ', cost: 2, desc: 'ได้รับ +1 เหรียญเพิ่มทุกครั้งที่จบเฟสทอยเต๋า' },
+      { id: 'medkit', icon: '🧪', name: 'ยาฟื้นฟูฉุกเฉิน', cost: 2, desc: 'ใช้ครั้งเดียว ฟื้นฟู HP +3 ทันที (ห้ามใช้ฮีลในเมือง)' },
+      { id: 'boots', icon: '🚀', name: 'รองเท้าจรวด', cost: 3, desc: 'เพิ่มสิทธิ์ในการทอยเต๋าใหม่ได้อีก +1 ครั้งต่อเทิร์น' },
+      { id: 'crown', icon: '👑', name: 'มงกุฎราชา', cost: 4, unique: true, desc: 'เมื่ออยู่ในเมืองและวนกลับมาถึงตาตัวเอง ได้แต้ม +3 แทน +2' },
+      { id: 'kaijuheart', icon: '💎', name: 'หัวใจไคจู', cost: 4, unique: true, desc: 'เพิ่ม Max HP เป็น 12 และฮีล +2 HP ทันที (เฉพาะนอกเมือง)' }
+    ];
+
+    // ==================== SOUND SYNTH ====================
+    let isMuted = false;
+    let audioCtx = null;
+    function playTone(freq, dur = 0.08, type = 'sine', vol = 0.06) {
+      if (isMuted) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        osc.start(); osc.stop(audioCtx.currentTime + dur);
+      } catch (e) {}
+    }
+    const sfx = {
+      roll: () => { playTone(220, 0.06, 'triangle'); setTimeout(() => playTone(360, 0.07, 'triangle'), 70); setTimeout(() => playTone(520, 0.08, 'triangle'), 140); },
+      lock: () => playTone(680, 0.05, 'sine'),
+      buy: () => { playTone(523, 0.08); setTimeout(() => playTone(784, 0.14), 80); },
+      hit: () => { playTone(135, 0.14, 'sawtooth', 0.08); setTimeout(() => playTone(85, 0.18, 'square', 0.07), 75); },
+      kill: () => { playTone(180, 0.12, 'sawtooth', 0.09); setTimeout(() => playTone(70, 0.3, 'square', 0.08), 120); },
+      heal: () => { playTone(440, 0.08); setTimeout(() => playTone(660, 0.12), 90); },
+      win: () => { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => playTone(f, 0.22, 'triangle', 0.08), i * 110)); }
+    };
+
+    // ==================== STATE & NETWORKING ====================
+    let currentMode = 'passplay'; // 'passplay' | 'host' | 'join'
+    let setupCount = 3;
+    let setupPlayers = Array.from({ length: 6 }, (_, i) => ({ name: `ผู้เล่น ${i + 1}`, kaijuIdx: i }));
+    let hostKaijuIdx = 0;
+    let joinKaijuIdx = 1;
+
+    // Online PeerJS vars
+    let net = {
+      role: 'local', // 'local' | 'host' | 'guest'
+      peer: null,
+      roomCode: '',
+      myPeerId: '',
+      connections: {}, // host: peerId -> conn
+      hostConn: null,  // guest: conn to host
+      lobbyPlayers: [] // { peerId, name, kaijuIdx, isBot }
+    };
+
+    let game = null;
+    let botTimer = null;
+
+    // ==================== SETUP UI LOGIC ====================
+    function initSetup() {
+      renderPassCountBtns();
+      renderPassPlayers();
+      renderSingleKaijuPicker('host-kaiju-picker', 'host-kaiju-label', () => hostKaijuIdx, (idx) => { hostKaijuIdx = idx; });
+      renderSingleKaijuPicker('join-kaiju-picker', 'join-kaiju-label', () => joinKaijuIdx, (idx) => { joinKaijuIdx = idx; });
+    }
+
+    window.switchMode = (mode) => {
+      currentMode = mode;
+      document.getElementById('tab-pass').classList.toggle('active', mode === 'passplay');
+      document.getElementById('tab-host').classList.toggle('active', mode === 'host');
+      document.getElementById('tab-join').classList.toggle('active', mode === 'join');
+      document.getElementById('panel-passplay').classList.toggle('hidden', mode !== 'passplay');
+      document.getElementById('panel-host').classList.toggle('hidden', mode !== 'host');
+      document.getElementById('panel-join').classList.toggle('hidden', mode !== 'join');
+    };
+
+    function renderPassCountBtns() {
+      document.querySelectorAll('#player-count-buttons .count-btn').forEach(btn => {
+        const c = Number(btn.dataset.count);
+        btn.classList.toggle('active', c === setupCount);
+        btn.onclick = () => { setupCount = c; renderPassCountBtns(); renderPassPlayers(); };
+      });
+    }
+
+    function renderPassPlayers() {
+      const grid = document.getElementById('players-setup-grid');
+      grid.innerHTML = '';
+      for (let i = 0; i < setupCount; i++) {
+        const sp = setupPlayers[i];
+        const k = KAIJU_ROSTER[sp.kaijuIdx];
+        const div = document.createElement('div');
+        div.className = 'player-setup-box';
+        div.innerHTML = `
+          <div style="display:flex; justify-content:space-between; font-size:0.86rem; color:var(--neon-gold); font-weight:600;">
+            <span>ผู้เล่น ${i + 1}</span><span>${k.emoji} ${k.name}</span>
+          </div>
+          <input class="setup-input" value="${escapeHtml(sp.name)}" maxlength="16"
+            oninput="window._setPassName(${i}, this.value)" />
+          <div class="kaiju-picker">
+            ${KAIJU_ROSTER.map((item, idx) => `
+              <button type="button" class="kaiju-opt ${sp.kaijuIdx === idx ? 'selected' : ''}"
+                onclick="window._setPassKaiju(${i}, ${idx})">${item.emoji}</button>
+            `).join('')}
+          </div>
+        `;
+        grid.appendChild(div);
+      }
+    }
+    window._setPassName = (i, v) => { setupPlayers[i].name = v; };
+    window._setPassKaiju = (i, k) => { setupPlayers[i].kaijuIdx = k; renderPassPlayers(); };
+
+    function renderSingleKaijuPicker(pickerId, labelId, getIdx, setIdx) {
+      const el = document.getElementById(pickerId);
+      const lbl = document.getElementById(labelId);
+      const cur = getIdx();
+      const k = KAIJU_ROSTER[cur];
+      lbl.textContent = `${k.emoji} ${k.name} (${k.eng})`;
+      el.innerHTML = KAIJU_ROSTER.map((item, idx) => `
+        <button type="button" class="kaiju-opt ${cur === idx ? 'selected' : ''}"
+          onclick="window._pickSingle('${pickerId}','${labelId}',${idx})">${item.emoji}</button>
+      `).join('');
+      el._setIdx = setIdx;
+    }
+    window._pickSingle = (pId, lId, idx) => {
+      if (pId === 'host-kaiju-picker') hostKaijuIdx = idx;
+      else joinKaijuIdx = idx;
+      renderSingleKaijuPicker(pId, lId, () => idx, () => {});
+    };
+
+    // ==================== PEERJS ONLINE ROOM MULTIPLAYER ====================
+    window.createOnlineRoom = () => {
+      if (typeof Peer === 'undefined') {
+        showToast('ไม่พบระบบเชื่อมต่อออนไลน์ กรุณาเช็คอินเทอร์เน็ต');
+        return;
+      }
+      const hostName = (document.getElementById('host-name-input').value || '').trim() || 'หัวหน้าห้อง';
+      const code = String(Math.floor(1000 + Math.random() * 9000));
+      const peerId = `kaijutokyo26-${code}`;
+
+      try {
+        if (net.peer) net.peer.destroy();
+        net.role = 'host';
+        net.roomCode = code;
+        net.connections = {};
+        net.lobbyPlayers = [{ peerId: 'HOST', name: hostName, kaijuIdx: hostKaijuIdx, isBot: false }];
+
+        const peer = new Peer(peerId);
+        net.peer = peer;
+
+        peer.on('open', () => {
+          net.myPeerId = 'HOST';
+          document.getElementById('host-create-step').classList.add('hidden');
+          document.getElementById('host-lobby-step').classList.remove('hidden');
+          document.getElementById('host-room-code-display').textContent = code;
+          renderLobby();
+          showToast(`สร้างห้อง ${code} สำเร็จ!`);
+        });
+
+        peer.on('connection', (conn) => {
+          conn.on('data', (msg) => handleHostReceivedMsg(conn, msg));
+          conn.on('close', () => {
+            delete net.connections[conn.peer];
+            if (!game) {
+              net.lobbyPlayers = net.lobbyPlayers.filter(p => p.peerId !== conn.peer);
+              broadcastLobby();
+              renderLobby();
+            }
+          });
+        });
+
+        peer.on('error', (err) => {
+          console.error(err);
+          showToast('เกิดข้อผิดพลาดเครือข่าย: ' + (err.type || 'ลองใหม่อีกครั้ง'));
+        });
+      } catch (e) {
+        showToast('ไม่สามารถสร้างห้องได้');
+      }
+    };
+
+    function handleHostReceivedMsg(conn, msg) {
+      if (!msg || !msg.type) return;
+      if (msg.type === 'JOIN') {
+        if (game) {
+          conn.send({ type: 'ERROR', text: 'เกมเริ่มไปแล้ว!' });
+          return;
+        }
+        if (net.lobbyPlayers.length >= 6) {
+          conn.send({ type: 'ERROR', text: 'ห้องเต็มแล้ว (สูงสุด 6 คน)' });
+          return;
+        }
+        net.connections[conn.peer] = conn;
+        net.lobbyPlayers.push({
+          peerId: conn.peer,
+          name: (msg.name || 'ผู้เล่น').slice(0, 16),
+          kaijuIdx: Number(msg.kaijuIdx) || 0,
+          isBot: false
+        });
+        conn.send({ type: 'JOIN_OK', roomCode: net.roomCode, yourPeerId: conn.peer, players: net.lobbyPlayers });
+        broadcastLobby();
+        renderLobby();
+      } else if (msg.type === 'ACTION' && game) {
+        handlePlayerAction(conn.peer, msg.action, msg.payload);
+      }
+    }
+
+    function broadcastLobby() {
+      Object.values(net.connections).forEach(c => {
+        if (c.open) c.send({ type: 'LOBBY_UPDATE', players: net.lobbyPlayers });
+      });
+    }
+
+    function broadcastGameState(fxEvents = []) {
+      if (net.role !== 'host') return;
+      const payload = { type: 'STATE_SYNC', state: game, fxEvents };
+      Object.values(net.connections).forEach(c => {
+        if (c.open) c.send(payload);
+      });
+    }
+
+    window.addBotToLobby = () => {
+      if (net.lobbyPlayers.length >= 6) return showToast('ห้องเต็ม 6 คนแล้ว!');
+      const usedKaiju = net.lobbyPlayers.map(p => p.kaijuIdx);
+      let kIdx = KAIJU_ROSTER.findIndex((_, i) => !usedKaiju.includes(i));
+      if (kIdx === -1) kIdx = net.lobbyPlayers.length % KAIJU_ROSTER.length;
+      net.lobbyPlayers.push({
+        peerId: `BOT-${Date.now()}-${Math.random().toString(36).slice(2,5)}`,
+        name: `บอท ${KAIJU_ROSTER[kIdx].name}`,
+        kaijuIdx: kIdx,
+        isBot: true
+      });
+      broadcastLobby();
+      renderLobby();
+    };
+
+    window.joinOnlineRoom = () => {
+      if (typeof Peer === 'undefined') return showToast('ไม่พบระบบเชื่อมต่อออนไลน์');
+      const code = (document.getElementById('join-code-input').value || '').trim();
+      if (code.length < 4) return showToast('กรุณาใส่เลขห้อง 4 หลัก');
+      const guestName = (document.getElementById('join-name-input').value || '').trim() || 'ผู้ท้าชิง';
+
+      const btn = document.getElementById('join-connect-btn');
+      btn.disabled = true;
+      btn.textContent = '⏳ กำลังเชื่อมต่อ...';
+
+      try {
+        if (net.peer) net.peer.destroy();
+        net.role = 'guest';
+        const peer = new Peer();
+        net.peer = peer;
+
+        peer.on('open', (myId) => {
+          net.myPeerId = myId;
+          const conn = peer.connect(`kaijutokyo26-${code}`);
+          net.hostConn = conn;
+
+          const timeout = setTimeout(() => {
+            if (!conn.open) {
+              btn.disabled = false;
+              btn.textContent = '🔗 เชื่อมต่อเข้าห้อง';
+              showToast('ไม่พบห้องเลขนี้ หรือเชื่อมต่อไม่ได้');
+            }
+          }, 7000);
+
+          conn.on('open', () => {
+            clearTimeout(timeout);
+            conn.send({ type: 'JOIN', name: guestName, kaijuIdx: joinKaijuIdx });
+          });
+
+          conn.on('data', (msg) => {
+            if (msg.type === 'ERROR') {
+              btn.disabled = false;
+              btn.textContent = '🔗 เชื่อมต่อเข้าห้อง';
+              showToast(msg.text);
+            } else if (msg.type === 'JOIN_OK') {
+              btn.disabled = false;
+              btn.textContent = '🔗 เชื่อมต่อเข้าห้อง';
+              net.roomCode = msg.roomCode;
+              net.lobbyPlayers = msg.players;
+              document.getElementById('join-form-step').classList.add('hidden');
+              document.getElementById('join-waiting-step').classList.remove('hidden');
+              document.getElementById('joined-room-code').textContent = msg.roomCode;
+              renderLobby();
+            } else if (msg.type === 'LOBBY_UPDATE') {
+              net.lobbyPlayers = msg.players;
+              renderLobby();
+            } else if (msg.type === 'STATE_SYNC') {
+              const wasNull = !game;
+              game = msg.state;
+              if (wasNull) enterGameScreenUI();
+              renderAllHUD();
+              sync3DSceneToState();
+              if (msg.fxEvents && msg.fxEvents.length) playFXEvents(msg.fxEvents);
+            }
+          });
+        });
+
+        peer.on('error', () => {
+          btn.disabled = false;
+          btn.textContent = '🔗 เชื่อมต่อเข้าห้อง';
+          showToast('เชื่อมต่อห้องไม่สำเร็จ');
+        });
+      } catch (e) {
+        btn.disabled = false;
+        btn.textContent = '🔗 เชื่อมต่อเข้าห้อง';
+      }
+    };
+
+    function renderLobby() {
+      const html = net.lobbyPlayers.map((p, idx) => {
+        const k = KAIJU_ROSTER[p.kaijuIdx];
+        return `
+          <div class="lobby-slot">
+            <span style="font-size:1.6rem;">${k.emoji}</span>
+            <div style="min-width:0;">
+              <div style="font-weight:700; font-size:0.9rem;">${escapeHtml(p.name)} ${p.isBot ? '🤖' : ''}</div>
+              <div style="font-size:0.74rem; color:var(--text-muted);">${k.name} ${idx === 0 ? '(หัวหน้าห้อง)' : ''}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+      document.getElementById('host-lobby-list').innerHTML = html;
+      document.getElementById('join-lobby-list').innerHTML = html;
+      document.getElementById('lobby-player-count').textContent = net.lobbyPlayers.length;
+    }
+
+    window.copyRoomCode = () => {
+      navigator.clipboard?.writeText(net.roomCode);
+      showToast(`คัดลอกเลขห้อง ${net.roomCode} แล้ว!`);
+    };
+
+    window.leaveOnlineLobby = () => {
+      if (net.peer) { net.peer.destroy(); net.peer = null; }
+      net.role = 'local';
+      document.getElementById('host-create-step').classList.remove('hidden');
+      document.getElementById('host-lobby-step').classList.add('hidden');
+      document.getElementById('join-form-step').classList.remove('hidden');
+      document.getElementById('join-waiting-step').classList.add('hidden');
+    };
+
+    // ==================== GAME START ====================
+    window.startPassPlayGame = () => {
+      net.role = 'local';
+      net.roomCode = '';
+      const roster = [];
+      for (let i = 0; i < setupCount; i++) {
+        const sp = setupPlayers[i];
+        roster.push({
+          peerId: 'LOCAL',
+          name: (sp.name || '').trim() || `ผู้เล่น ${i + 1}`,
+          kaijuIdx: sp.kaijuIdx,
+          isBot: false
+        });
+      }
+      initAuthoritativeGame(roster);
+    };
+
+    window.startOnlineGame = () => {
+      if (net.lobbyPlayers.length < 2) {
+        return showToast('ต้องมีผู้เล่นอย่างน้อย 2 คน (แนะนำ 3–6 คน หรือกดเพิ่มบอท AI)');
+      }
+      initAuthoritativeGame(net.lobbyPlayers);
+    };
+
+    function initAuthoritativeGame(playerInputs) {
+      const players = playerInputs.map((inp, idx) => {
+        const k = KAIJU_ROSTER[inp.kaijuIdx];
+        return {
+          id: idx,
+          peerId: inp.peerId,
+          isBot: Boolean(inp.isBot),
+          name: inp.name,
+          kaijuIdx: inp.kaijuIdx,
+          emoji: k.emoji,
+          kaijuName: k.name,
+          hp: 10, maxHp: 10, baseAtk: 1, vp: 0, coins: 0,
+          items: [],
+          inCity: false,
+          isSetupCityOccupant: false,
+          playedThisRound: false,
+          alive: true
+        };
+      });
+
+      const randomCityIdx = Math.floor(Math.random() * players.length);
+      players[randomCityIdx].inCity = true;
+      players[randomCityIdx].isSetupCityOccupant = true;
+
+      game = {
+        round: 1,
+        activeIdx: randomCityIdx,
+        phase: 1,
+        players,
+        shopOffers: [],
+        dice: Array.from({ length: 6 }, () => ({ face: 'claw', locked: false })),
+        hasRolledOnce: false,
+        rollsUsed: 0,
+        maxRolls: 3,
+        lastResolution: null,
+        pendingCityDecision: null,
+        arenaCaption: `🏙️ ${players[randomCityIdx].emoji} ${players[randomCityIdx].name} อยู่ในใจกลางเมือง เริ่มตาแรกก่อน!`,
+        logs: [],
+        winner: null,
+        winReason: ''
+      };
+
+      pushLog(`🎮 เริ่มศึกโตเกียว 3D! ผู้เล่น ${players.length} คน`, 'turn');
+      pushLog(`🏙️ สุ่มได้ ${players[randomCityIdx].emoji} <strong>${escapeHtml(players[randomCityIdx].name)}</strong> ยืนในใจกลางเมือง และเริ่มตาแรกก่อน!`, 'city');
+
+      enterGameScreenUI();
+      beginPlayerTurn();
+    }
+
+    function enterGameScreenUI() {
+      document.getElementById('setup-screen').classList.add('hidden');
+      document.getElementById('game-screen').classList.remove('hidden');
+      const badge = document.getElementById('hud-room-badge');
+      if (net.roomCode) {
+        badge.textContent = `ห้อง: ${net.roomCode}`;
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+      init3DWorld();
+      init3DDiceTray();
+      resize3DRenderers();
+    }
+
+    // ==================== AUTHORITATIVE GAME LOGIC (HOST / LOCAL) ====================
+    function getActivePlayer() { return game.players[game.activeIdx]; }
+    function getLivingPlayers() { return game.players.filter(p => p.alive); }
+    function getCityOccupant() { return game.players.find(p => p.alive && p.inCity) || null; }
+    function countItem(p, id) { return p.items.filter(it => it.id === id).length; }
+
+    function canMyDeviceControlActive() {
+      if (!game || game.winner) return false;
+      if (net.role === 'local') return !getActivePlayer().isBot;
+      const p = getActivePlayer();
+      if (p.isBot) return false;
+      return p.peerId === net.myPeerId;
+    }
+
+    function canMyDeviceDecideCity() {
+      if (!game || !game.pendingCityDecision) return false;
+      const def = game.players[game.pendingCityDecision.defenderId];
+      if (net.role === 'local') return !def.isBot;
+      if (def.isBot) return false;
+      return def.peerId === net.myPeerId;
+    }
+
+    function pushLog(html, category = '') {
+      game.logs.unshift({ html, category });
+      if (game.logs.length > 60) game.logs.pop();
+    }
+
+    function beginPlayerTurn() {
+      const p = getActivePlayer();
+      p.playedThisRound = true;
+      game.phase = 1;
+      game.hasRolledOnce = false;
+      game.rollsUsed = 0;
+      game.maxRolls = 3 + countItem(p, 'boots');
+      game.lastResolution = null;
+      game.dice = Array.from({ length: 6 }, () => ({ face: 'claw', locked: false }));
+
+      pushLog(`━━ เทิร์นของ ${p.emoji} <strong>${escapeHtml(p.name)}</strong> (รอบที่ ${game.round}) ━━`, 'turn');
+
+      const fx = [];
+      if (p.inCity) {
+        if (p.isSetupCityOccupant) {
+          p.isSetupCityOccupant = false;
+          game.arenaCaption = `🎯 ตาของ ${p.emoji} ${p.name} (รอบแรกในเมืองยังไม่บวกแต้ม)`;
+        } else {
+          const bonus = countItem(p, 'crown') > 0 ? 3 : 2;
+          p.vp += bonus;
+          game.arenaCaption = `👑 ${p.emoji} ${p.name} ครองใจกลางเมืองครบรอบ! +${bonus} 🏆`;
+          pushLog(`👑 ${p.emoji} <strong>${escapeHtml(p.name)}</strong> ครองเมืองครบรอบ ได้รับ <strong>+${bonus} แต้ม</strong>!`, 'vp');
+          fx.push({ kind: 'popup', playerId: p.id, text: `+${bonus} 🏆`, style: 'vp' });
+        }
+      } else {
+        game.arenaCaption = `🎯 ตาของ ${p.emoji} ${p.name} (รอบนอก) — ซื้อของหรือทอยเต๋า`;
+      }
+
+      if (checkWinConditions(fx)) {
+        syncAndRender(fx);
+        return;
+      }
+
+      const pool = [...SHOP_ITEMS].sort(() => Math.random() - 0.5);
+      game.shopOffers = pool.slice(0, 3).map(it => ({ ...it }));
+      syncAndRender(fx);
+      scheduleBotIfNeeded();
+    }
+
+    function advanceTurn() {
+      if (checkWinConditions([])) { syncAndRender([]); return; }
+      const total = game.players.length;
+      let nextIdx = game.activeIdx;
+      for (let s = 1; s <= total; s++) {
+        const cand = (game.activeIdx + s) % total;
+        if (game.players[cand].alive) { nextIdx = cand; break; }
+      }
+      if (game.players[nextIdx].playedThisRound) {
+        game.round++;
+        game.players.forEach(p => { p.playedThisRound = false; });
+      }
+      game.activeIdx = nextIdx;
+      beginPlayerTurn();
+    }
+
+    function handlePlayerAction(senderPeerId, action, payload) {
+      if (!game || game.winner) return;
+
+      if (action === 'CITY_DECISION') {
+        if (game.phase !== 4 || !game.pendingCityDecision) return;
+        const def = game.players[game.pendingCityDecision.defenderId];
+        if (net.role === 'host' && !def.isBot && senderPeerId !== def.peerId) return;
+        executeCityDecision(Boolean(payload.flee));
+        return;
+      }
+
+      const p = getActivePlayer();
+      if (net.role === 'host' && !p.isBot && senderPeerId !== p.peerId) return;
+
+      if (action === 'BUY_ITEM' && game.phase === 1) {
+        const idx = payload.slotIdx;
+        const offer = game.shopOffers[idx];
+        if (!offer || p.coins < offer.cost) return;
+        if (offer.unique && countItem(p, offer.id) > 0) return;
+        if (offer.id === 'medkit' && (p.inCity || p.hp >= p.maxHp)) return;
+
+        p.coins -= offer.cost;
+        const fx = [{ kind: 'sfx', name: 'buy' }];
+        if (offer.id === 'medkit') {
+          const g = Math.min(p.maxHp, p.hp + 3) - p.hp;
+          p.hp += g;
+          pushLog(`🧪 ${p.emoji} <strong>${escapeHtml(p.name)}</strong> ใช้ยาฟื้นฟู +${g} HP`, 'heal');
+          fx.push({ kind: 'heal', playerId: p.id, text: `+${g} ❤️` });
+        } else if (offer.id === 'kaijuheart') {
+          p.items.push({ id: offer.id, name: offer.name, icon: offer.icon, desc: offer.desc });
+          p.maxHp = 12;
+          if (!p.inCity) {
+            const g = Math.min(p.maxHp, p.hp + 2) - p.hp;
+            p.hp += g;
+            fx.push({ kind: 'heal', playerId: p.id, text: `+${g} ❤️` });
+          }
+          pushLog(`💎 ${p.emoji} <strong>${escapeHtml(p.name)}</strong> ซื้อหัวใจไคจู (Max HP 12)`, 'shop');
+        } else {
+          p.items.push({ id: offer.id, name: offer.name, icon: offer.icon, desc: offer.desc });
+          if (offer.id === 'boots') game.maxRolls = 3 + countItem(p, 'boots');
+          pushLog(`🛒 ${p.emoji} <strong>${escapeHtml(p.name)}</strong> ซื้อ ${offer.icon} ${offer.name}`, 'shop');
+        }
+        const curIds = game.shopOffers.map(o => o.id);
+        const candidates = SHOP_ITEMS.filter(it => !curIds.includes(it.id));
+        const pool = candidates.length ? candidates : SHOP_ITEMS;
+        game.shopOffers[idx] = { ...pool[Math.floor(Math.random() * pool.length)] };
+        syncAndRender(fx);
+      }
+      else if (action === 'FINISH_SHOP' && game.phase === 1) {
+        game.phase = 2;
+        game.arenaCaption = `🎲 ${p.emoji} ${p.name} กำลังทอยเต๋า 3D!`;
+        syncAndRender([]);
+      }
+      else if (action === 'ROLL_DICE' && game.phase === 2) {
+        if (game.rollsUsed >= game.maxRolls) return;
+        const can = !game.hasRolledOnce || game.dice.some(d => !d.locked);
+        if (!can) return;
+        const wasFirst = !game.hasRolledOnce;
+        game.rollsUsed++;
+        game.hasRolledOnce = true;
+        const rolledIndices = [];
+        game.dice = game.dice.map((d, i) => {
+          if (wasFirst || !d.locked) {
+            rolledIndices.push(i);
+            return { face: DICE_FACES[Math.floor(Math.random() * 6)].id, locked: d.locked && !wasFirst };
+          }
+          return d;
+        });
+        syncAndRender([{ kind: 'diceRoll', indices: rolledIndices }, { kind: 'sfx', name: 'roll' }]);
+      }
+      else if (action === 'TOGGLE_LOCK' && game.phase === 2 && game.hasRolledOnce) {
+        const i = payload.idx;
+        if (i >= 0 && i < 6) {
+          game.dice[i].locked = !game.dice[i].locked;
+          syncAndRender([{ kind: 'sfx', name: 'lock' }]);
+        }
+      }
+      else if (action === 'CONFIRM_DICE' && game.phase === 2 && game.hasRolledOnce) {
+        executeDiceResolution();
+      }
+      else if (action === 'PROCEED_RESOLVE' && game.phase === 3) {
+        const res = game.lastResolution;
+        if (res && res.shouldAskCityControl) {
+          game.phase = 4;
+          game.pendingCityDecision = { attackerId: res.attackerId, defenderId: res.defenderId, damage: res.damageToDefender };
+          syncAndRender([]);
+          scheduleBotIfNeeded();
+        } else {
+          advanceTurn();
+        }
+      }
+    }
+
+    function executeDiceResolution() {
+      game.phase = 3;
+      const p = getActivePlayer();
+      const counts = { claw: 0, heart: 0, coin: 0, '1': 0, '2': 0, '3': 0 };
+      game.dice.forEach(d => counts[d.face]++);
+
+      let vpGained = 0;
+      const vpBreak = [];
+      if (counts['1'] >= 3) { const pts = 3 + (counts['1'] - 3); vpGained += pts; vpBreak.push(`1x${counts['1']}(+${pts})`); }
+      if (counts['2'] >= 3) { const pts = 4 + (counts['2'] - 3); vpGained += pts; vpBreak.push(`2x${counts['2']}(+${pts})`); }
+      if (counts['3'] >= 3) { const pts = 5 + (counts['3'] - 3); vpGained += pts; vpBreak.push(`3x${counts['3']}(+${pts})`); }
+      p.vp += vpGained;
+
+      const genBonus = countItem(p, 'coingen');
+      const coinsGained = counts.coin + genBonus;
+      p.coins += coinsGained;
+
+      let hpHealed = 0, healBlocked = false;
+      if (counts.heart > 0) {
+        if (p.inCity) healBlocked = true;
+        else {
+          const b = p.hp;
+          p.hp = Math.min(p.maxHp, p.hp + counts.heart);
+          hpHealed = p.hp - b;
+        }
+      }
+
+      const fx = [];
+      if (hpHealed > 0) fx.push({ kind: 'heal', playerId: p.id, text: `+${hpHealed} ❤️` });
+      if (healBlocked) fx.push({ kind: 'popup', playerId: p.id, text: `🚫 ห้ามฮีลในเมือง`, style: 'dmg' });
+      if (vpGained > 0) fx.push({ kind: 'popup', playerId: p.id, text: `+${vpGained} 🏆`, style: 'vp' });
+
+      const laserBonus = countItem(p, 'laser');
+      let rawDmg = 0;
+      const combatEvents = [];
+      let attackedCityDef = null, defDied = false, autoCity = false;
+
+      if (counts.claw > 0) {
+        rawDmg = counts.claw + laserBonus;
+        const targets = p.inCity
+          ? game.players.filter(t => t.alive && !t.inCity && t.id !== p.id)
+          : (getCityOccupant() ? [getCityOccupant()] : []);
+
+        if (!p.inCity && targets.length === 0) {
+          p.inCity = true; p.isSetupCityOccupant = false; autoCity = true;
+        } else {
+          if (!p.inCity) attackedCityDef = targets[0];
+          targets.forEach(t => {
+            const def = countItem(t, 'armor');
+            const dmg = Math.max(0, rawDmg - def);
+            t.hp = Math.max(0, t.hp - dmg);
+            const killed = t.hp === 0;
+            if (killed) {
+              t.alive = false; t.inCity = false;
+              if (!p.inCity) { defDied = true; p.inCity = true; p.isSetupCityOccupant = false; autoCity = true; }
+            }
+            combatEvents.push({ targetId: t.id, targetName: t.name, targetEmoji: t.emoji, dmg, blocked: Math.min(rawDmg, def), remainingHp: t.hp, killed });
+            fx.push({ kind: 'attack', attackerId: p.id, targetId: t.id, dmg, killed });
+          });
+        }
+      }
+
+      pushLog(`🎲 ${p.emoji} <strong>${escapeHtml(p.name)}</strong> ทอย: ${game.dice.map(d => DICE_FACES.find(f => f.id === d.face).icon).join(' ')}`);
+      if (vpGained > 0) pushLog(`🏆 ${p.emoji} ได้ +${vpGained} แต้ม (${vpBreak.join(', ')})`, 'vp');
+      if (coinsGained > 0) pushLog(`🪙 ${p.emoji} ได้ +${coinsGained} เหรียญ`, 'shop');
+      if (hpHealed > 0) pushLog(`❤️ ${p.emoji} ฟื้นฟู +${hpHealed} HP`, 'heal');
+      combatEvents.forEach(ev => {
+        pushLog(`⚔️ ${p.emoji} ตี ${ev.targetEmoji} <strong>${escapeHtml(ev.targetName)}</strong> ${ev.dmg} ดาเมจ ${ev.killed ? '💀 ถูกกำจัด!' : `(เหลือ ${ev.remainingHp})`}`, 'combat');
+      });
+      if (autoCity) pushLog(`🏙️ ${p.emoji} <strong>${escapeHtml(p.name)}</strong> ยึดใจกลางเมืองอัตโนมัติ!`, 'city');
+
+      if (combatEvents.length > 0) game.arenaCaption = `⚔️ ${p.emoji} ${p.name} โจมตีใส่ ${combatEvents.map(e => e.targetEmoji + e.targetName).join(', ')}!`;
+      else if (hpHealed > 0) game.arenaCaption = `❤️ ${p.emoji} ${p.name} ฟื้นฟู +${hpHealed} HP`;
+      else game.arenaCaption = `🎲 จบการทอยเต๋าของ ${p.emoji} ${p.name}`;
+
+      game.lastResolution = {
+        counts, vpGained, coinsGained, hpHealed, healBlocked, rawDamage: rawDmg, laserBonus,
+        combatEvents, autoEnteredCity: autoCity,
+        shouldAskCityControl: Boolean(attackedCityDef && !defDied && attackedCityDef.alive),
+        attackerId: p.id,
+        defenderId: attackedCityDef ? attackedCityDef.id : null,
+        damageToDefender: combatEvents.length ? combatEvents[0].dmg : 0
+      };
+
+      checkWinConditions(fx);
+      syncAndRender(fx);
+      scheduleBotIfNeeded();
+    }
+
+    function executeCityDecision(flee) {
+      const { attackerId, defenderId } = game.pendingCityDecision;
+      const att = game.players[attackerId];
+      const def = game.players[defenderId];
+      const fx = [];
+      if (flee) {
+        def.inCity = false; def.isSetupCityOccupant = false;
+        att.inCity = true; att.isSetupCityOccupant = false;
+        pushLog(`🏃 ${def.emoji} <strong>${escapeHtml(def.name)}</strong> หนีออกมารอบนอก! ${att.emoji} ยึดเมืองแทน`, 'city');
+        game.arenaCaption = `🏃 ${def.emoji} หนีจากเมือง! ${att.emoji} ${att.name} เข้ายึดใจกลางเมือง!`;
+        fx.push({ kind: 'shockwave', color: 0xff2a85 });
+      } else {
+        pushLog(`🛡️ ${def.emoji} <strong>${escapeHtml(def.name)}</strong> ปักหลักอยู่ในเมืองต่อ`, 'city');
+        game.arenaCaption = `🛡️ ${def.emoji} ${def.name} ยังคงครองใจกลางเมือง!`;
+      }
+      game.pendingCityDecision = null;
+      syncAndRender(fx);
+      setTimeout(() => advanceTurn(), 650);
+    }
+
+    function checkWinConditions(fx) {
+      if (game.winner) return true;
+      const living = getLivingPlayers();
+      if (living.length === 1) {
+        game.winner = living[0];
+        game.winReason = 'เป็นผู้รอดชีวิตคนสุดท้ายในโตเกียว!';
+      } else {
+        const vpWin = living.find(p => p.vp >= 20);
+        if (vpWin) {
+          game.winner = vpWin;
+          game.winReason = `สะสมครบ ${vpWin.vp} แต้มก่อนใคร!`;
+        }
+      }
+      if (game.winner) {
+        pushLog(`👑🏆 <strong>${game.winner.emoji} ${escapeHtml(game.winner.name)} ชนะเกม!</strong> (${game.winReason})`, 'vp');
+        game.arenaCaption = `👑🏆 ${game.winner.emoji} ${game.winner.name} คือราชาแห่งโตเกียว!`;
+        fx.push({ kind: 'win', winnerId: game.winner.id });
+        return true;
+      }
+      return false;
+    }
+
+    function syncAndRender(fxEvents) {
+      renderAllHUD();
+      sync3DSceneToState();
+      if (fxEvents && fxEvents.length) playFXEvents(fxEvents);
+      if (net.role === 'host') broadcastGameState(fxEvents);
+    }
+
+    // ==================== OPTIONAL AI BOT TURN HANDLER ====================
+    function scheduleBotIfNeeded() {
+      if (botTimer) { clearTimeout(botTimer); botTimer = null; }
+      if (!game || game.winner || net.role === 'guest') return;
+
+      if (game.phase === 4 && game.pendingCityDecision) {
+        const def = game.players[game.pendingCityDecision.defenderId];
+        if (def.isBot) {
+          botTimer = setTimeout(() => executeCityDecision(def.hp <= 4), 1100);
+        }
+        return;
+      }
+
+      const p = getActivePlayer();
+      if (!p.isBot) return;
+
+      botTimer = setTimeout(() => {
+        if (!game || game.winner) return;
+        if (game.phase === 1) {
+          const affordable = game.shopOffers.findIndex(o => p.coins >= o.cost && !(o.unique && countItem(p, o.id) > 0) && !(o.id === 'medkit' && (p.inCity || p.hp >= p.maxHp)));
+          if (affordable !== -1) {
+            handlePlayerAction(p.peerId, 'BUY_ITEM', { slotIdx: affordable });
+          } else {
+            handlePlayerAction(p.peerId, 'FINISH_SHOP', {});
+          }
+          scheduleBotIfNeeded();
+        } else if (game.phase === 2) {
+          if (!game.hasRolledOnce) {
+            handlePlayerAction(p.peerId, 'ROLL_DICE', {});
+            scheduleBotIfNeeded();
+          } else if (game.rollsUsed < game.maxRolls) {
+            game.dice.forEach((d, i) => {
+              if ((d.face === 'claw' || (d.face === 'heart' && !p.inCity && p.hp < 7)) && !d.locked) d.locked = true;
+            });
+            handlePlayerAction(p.peerId, 'ROLL_DICE', {});
+            scheduleBotIfNeeded();
+          } else {
+            handlePlayerAction(p.peerId, 'CONFIRM_DICE', {});
+          }
+        } else if (game.phase === 3) {
+          handlePlayerAction(p.peerId, 'PROCEED_RESOLVE', {});
+        }
+      }, 950);
+    }
+
+    // ==================== CLIENT ACTION DISPATCHER ====================
+    function dispatchAction(action, payload = {}) {
+      if (net.role === 'guest') {
+        if (net.hostConn && net.hostConn.open) {
+          net.hostConn.send({ type: 'ACTION', action, payload });
+        }
+      } else {
+        handlePlayerAction('HOST', action, payload);
+      }
+    }
+
+    window.buyShopItem = (slotIdx) => { if (canMyDeviceControlActive()) dispatchAction('BUY_ITEM', { slotIdx }); };
+    window.finishShopPhase = () => { if (canMyDeviceControlActive()) dispatchAction('FINISH_SHOP'); };
+    window.rollDiceAction = () => { if (canMyDeviceControlActive()) dispatchAction('ROLL_DICE'); };
+    window.confirmDiceAction = () => { if (canMyDeviceControlActive()) dispatchAction('CONFIRM_DICE'); };
+    window.proceedResolveAction = () => { if (canMyDeviceControlActive()) dispatchAction('PROCEED_RESOLVE'); };
+    window.sendOrExecCityDecision = (flee) => {
+      document.getElementById('city-modal').classList.add('hidden');
+      if (canMyDeviceDecideCity()) dispatchAction('CITY_DECISION', { flee });
+    };
+
+    // ==================== THREE.JS 3D TOKYO WORLD ====================
+    let wScene, wCamera, wRenderer;
+    let monsterMeshes = {}; // id -> { group, parts, targetPos, curPos, animState, animTimer }
+    let worldParticles = [];
+    let worldBeams = [];
+    let cameraMode = 'player'; // 'player' | 'overview'
+    let camOrbitOffset = 0;
+    let camShake = 0;
+    let isDraggingWorld = false, lastPointerX = 0;
+
+    function getMonsterTargetWorldPos(p) {
+      if (p.inCity && p.alive) return new THREE.Vector3(0, 0, 0);
+      const total = game.players.length;
+      const angle = -Math.PI * 0.5 + (p.id * 2 * Math.PI) / total;
+      const r = 10.8;
+      return new THREE.Vector3(Math.cos(angle) * r, 0, Math.sin(angle) * r);
+    }
+
+    function init3DWorld() {
+      const canvas = document.getElementById('world-3d-canvas');
+      if (wRenderer) {
+        // Clear old monster meshes if restarting
+        Object.values(monsterMeshes).forEach(m => wScene.remove(m.group));
+        monsterMeshes = {};
+        createAllMonsterMeshes();
+        return;
+      }
+
+      wScene = new THREE.Scene();
+      wScene.fog = new THREE.FogExp2(0x3a1c2e, 0.014);
+
+      wCamera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.1, 200);
+      wCamera.position.set(0, 13, 22);
+
+      wRenderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+      wRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      wRenderer.setSize(window.innerWidth, window.innerHeight);
+      wRenderer.shadowMap.enabled = true;
+      wRenderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+      // Sunset Sky Dome (Matching Image 2!)
+      const skyGeo = new THREE.SphereGeometry(95, 24, 16);
+      const skyCanvas = document.createElement('canvas');
+      skyCanvas.width = 32; skyCanvas.height = 256;
+      const sctx = skyCanvas.getContext('2d');
+      const grad = sctx.createLinearGradient(0, 0, 0, 256);
+      grad.addColorStop(0.0, '#1e1b4b');
+      grad.addColorStop(0.32, '#7c2d5c');
+      grad.addColorStop(0.55, '#ea580c');
+      grad.addColorStop(0.75, '#fbbf24');
+      grad.addColorStop(1.0, '#fef08a');
+      sctx.fillStyle = grad;
+      sctx.fillRect(0, 0, 32, 256);
+      const skyTex = new THREE.CanvasTexture(skyCanvas);
+      const skyMat = new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false });
+      wScene.add(new THREE.Mesh(skyGeo, skyMat));
+
+      // Sunset Sun Disc
+      const sunMesh = new THREE.Mesh(
+        new THREE.CircleGeometry(7, 32),
+        new THREE.MeshBasicMaterial({ color: 0xfff3b0, fog: false })
+      );
+      sunMesh.position.set(0, 18, -72);
+      wScene.add(sunMesh);
+
+      // Lights
+      wScene.add(new THREE.HemisphereLight(0xffb076, 0x1e293b, 0.9));
+      const sunLight = new THREE.DirectionalLight(0xffcf87, 1.5);
+      sunLight.position.set(16, 28, -20);
+      sunLight.castShadow = true;
+      sunLight.shadow.mapSize.set(1024, 1024);
+      sunLight.shadow.camera.left = -22; sunLight.shadow.camera.right = 22;
+      sunLight.shadow.camera.top = 22; sunLight.shadow.camera.bottom = -22;
+      wScene.add(sunLight);
+
+      const cityGlowLight = new THREE.PointLight(0xff7b47, 2.2, 22);
+      cityGlowLight.position.set(0, 3, 0);
+      wScene.add(cityGlowLight);
+
+      // Tokyo Bay Water Base
+      const water = new THREE.Mesh(
+        new THREE.CircleGeometry(75, 48),
+        new THREE.MeshStandardMaterial({ color: 0x1d4d6b, roughness: 0.35, metalness: 0.25 })
+      );
+      water.rotation.x = -Math.PI / 2;
+      water.position.y = -0.35;
+      wScene.add(water);
+
+      // Tokyo Island Platform + Cracked Asphalt City Center Reticle Texture (Image 2!)
+      const groundCanvas = document.createElement('canvas');
+      groundCanvas.width = 1024; groundCanvas.height = 1024;
+      const gctx = groundCanvas.getContext('2d');
+      gctx.fillStyle = '#363b47';
+      gctx.fillRect(0, 0, 1024, 1024);
+
+      // Radial streets & crosswalks
+      gctx.strokeStyle = '#525866';
+      gctx.lineWidth = 42;
+      for (let a = 0; a < 8; a++) {
+        const ang = (a * Math.PI) / 4;
+        gctx.beginPath();
+        gctx.moveTo(512 + Math.cos(ang) * 185, 512 + Math.sin(ang) * 185);
+        gctx.lineTo(512 + Math.cos(ang) * 512, 512 + Math.sin(ang) * 512);
+        gctx.stroke();
+      }
+
+      // Outer dashed road ring
+      gctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+      gctx.lineWidth = 5;
+      gctx.setLineDash([18, 16]);
+      gctx.beginPath();
+      gctx.arc(512, 512, 315, 0, Math.PI * 2);
+      gctx.stroke();
+      gctx.setLineDash([]);
+
+      // Glowing Orange Target Reticle in Center (Image 2!)
+      const radGrad = gctx.createRadialGradient(512, 512, 20, 512, 512, 185);
+      radGrad.addColorStop(0, 'rgba(255, 160, 60, 0.45)');
+      radGrad.addColorStop(0.7, 'rgba(255, 100, 40, 0.22)');
+      radGrad.addColorStop(1, 'rgba(255, 100, 40, 0)');
+      gctx.fillStyle = radGrad;
+      gctx.beginPath(); gctx.arc(512, 512, 185, 0, Math.PI * 2); gctx.fill();
+
+      gctx.strokeStyle = '#ff9f43';
+      [175, 128, 78].forEach((r, idx) => {
+        gctx.lineWidth = idx === 0 ? 10 : 7;
+        gctx.beginPath(); gctx.arc(512, 512, r, 0, Math.PI * 2); gctx.stroke();
+      });
+      gctx.fillStyle = '#ffd166';
+      gctx.beginPath(); gctx.arc(512, 512, 26, 0, Math.PI * 2); gctx.fill();
+
+      // Crosshair notches
+      gctx.lineWidth = 10;
+      for (let i = 0; i < 4; i++) {
+        const ang = (i * Math.PI) / 2;
+        gctx.beginPath();
+        gctx.moveTo(512 + Math.cos(ang) * 55, 512 + Math.sin(ang) * 55);
+        gctx.lineTo(512 + Math.cos(ang) * 190, 512 + Math.sin(ang) * 190);
+        gctx.stroke();
+      }
+
+      // Cracks in ground
+      gctx.strokeStyle = '#181a20';
+      gctx.lineWidth = 4;
+      for (let c = 0; c < 10; c++) {
+        let cx = 512, cy = 512;
+        const baseA = (c * Math.PI * 2) / 10 + 0.3;
+        gctx.beginPath(); gctx.moveTo(cx, cy);
+        for (let seg = 0; seg < 5; seg++) {
+          cx += Math.cos(baseA + (Math.random() - 0.5) * 0.7) * 42;
+          cy += Math.sin(baseA + (Math.random() - 0.5) * 0.7) * 42;
+          gctx.lineTo(cx, cy);
+        }
+        gctx.stroke();
+      }
+
+      // Label text on ground
+      gctx.fillStyle = '#ffe5b4';
+      gctx.font = 'bold 28px Kanit, sans-serif';
+      gctx.textAlign = 'center';
+      gctx.fillText('CITY CENTER / ใจกลางเมือง', 512, 322);
+
+      const groundTex = new THREE.CanvasTexture(groundCanvas);
+      groundTex.anisotropy = 4;
+      const island = new THREE.Mesh(
+        new THREE.CylinderGeometry(18.5, 19.2, 0.7, 48),
+        new THREE.MeshStandardMaterial({ map: groundTex, roughness: 0.85 })
+      );
+      island.position.y = -0.35;
+      island.receiveShadow = true;
+      wScene.add(island);
+
+      // Stylized Tokyo Skyscrapers Perimeter (outside radius 15.5 so camera & monsters never overlap)
+      buildTokyoSkyline();
+
+      // Drag to slightly orbit camera
+      canvas.addEventListener('pointerdown', (e) => { isDraggingWorld = true; lastPointerX = e.clientX; });
+      window.addEventListener('pointerup', () => { isDraggingWorld = false; });
+      window.addEventListener('pointermove', (e) => {
+        if (!isDraggingWorld) return;
+        const dx = e.clientX - lastPointerX;
+        lastPointerX = e.clientX;
+        camOrbitOffset -= dx * 0.005;
+      });
+
+      createAllMonsterMeshes();
+      animate3DWorld();
+    }
+
+    function makeSignTexture(text, bg, fg) {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 96;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = bg; ctx.fillRect(0, 0, 256, 96);
+      ctx.strokeStyle = fg; ctx.lineWidth = 8; ctx.strokeRect(4, 4, 248, 88);
+      ctx.fillStyle = fg; ctx.font = 'bold 52px Orbitron, sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(text, 128, 50);
+      return new THREE.CanvasTexture(c);
+    }
+
+    function buildTokyoSkyline() {
+      const bColors = [0x3b4963, 0x4b5d78, 0x2f3b52, 0x5c6b80, 0x7c4d52];
+      const count = 22;
+      for (let i = 0; i < count; i++) {
+        const ang = (i * Math.PI * 2) / count + 0.12;
+        const dist = 15.2 + (i % 3) * 1.4;
+        const w = 1.6 + (i % 3) * 0.55;
+        const h = 3.2 + ((i * 7) % 6) * 0.95;
+        const d = 1.6 + ((i * 3) % 2) * 0.5;
+
+        const mat = new THREE.MeshStandardMaterial({
+          color: bColors[i % bColors.length],
+          roughness: 0.7,
+          emissive: 0x111827,
+          emissiveIntensity: 0.3
+        });
+        const bldg = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+        bldg.position.set(Math.cos(ang) * dist, h / 2, Math.sin(ang) * dist);
+        bldg.lookAt(0, h / 2, 0);
+        bldg.castShadow = true;
+        bldg.receiveShadow = true;
+        wScene.add(bldg);
+
+        // Neon signs "TOKYO" and "CITY" (matching Image 2!)
+        if (i === 3 || i === 14) {
+          const signTex = makeSignTexture(i === 3 ? 'TOKYO' : 'CITY', '#0f172a', i === 3 ? '#00f0ff' : '#ff2a85');
+          const sign = new THREE.Mesh(
+            new THREE.PlaneGeometry(1.7, 0.65),
+            new THREE.MeshBasicMaterial({ map: signTex })
+          );
+          sign.position.set(0, h / 2 + 0.45, d / 2 + 0.05);
+          bldg.add(sign);
+        }
+      }
+
+      // Distant silhouette buildings
+      for (let i = 0; i < 24; i++) {
+        const ang = (i * Math.PI * 2) / 24;
+        const dist = 30 + (i % 4) * 4;
+        const h = 6 + (i % 5) * 2.5;
+        const m = new THREE.Mesh(
+          new THREE.BoxGeometry(3.2, h, 3.2),
+          new THREE.MeshStandardMaterial({ color: 0x2c2238, roughness: 0.9 })
+        );
+        m.position.set(Math.cos(ang) * dist, h / 2 - 0.5, Math.sin(ang) * dist);
+        wScene.add(m);
+      }
+    }
+
+    // ==================== PROCEDURAL 3D KAIJU MODELS (MATCHING MONSTER ROSTER) ====================
+    function buildKaiju3DModel(kaijuId, colorHex, accentHex) {
+      const group = new THREE.Group();
+      const bodyMat = new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.45, metalness: 0.15 });
+      const darkMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6 });
+      const glowMat = new THREE.MeshStandardMaterial({ color: accentHex, emissive: accentHex, emissiveIntensity: 0.85, roughness: 0.2 });
+      const eyeMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+
+      const parts = { body: new THREE.Group(), wings: [], tentacles: [], tail: null };
+
+      if (kaijuId === 'kaiju') {
+        // Green Kaiju with glowing cyan dorsal spikes
+        const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 1.05, 2.0, 10), bodyMat);
+        torso.position.y = 1.2; parts.body.add(torso);
+        const head = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.85, 1.25), bodyMat);
+        head.position.set(0, 2.45, 0.3); parts.body.add(head);
+        const e1 = new THREE.Mesh(new THREE.SphereGeometry(0.11), eyeMat); e1.position.set(-0.32, 2.6, 0.85);
+        const e2 = e1.clone(); e2.position.x = 0.32;
+        parts.body.add(e1, e2);
+        // Cyan spikes
+        for (let s = 0; s < 4; s++) {
+          const sp = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.6, 4), glowMat);
+          sp.rotation.x = -0.7;
+          sp.position.set(0, 2.3 - s * 0.45, -0.65 - s * 0.12);
+          parts.body.add(sp);
+        }
+        const tail = new THREE.Mesh(new THREE.ConeGeometry(0.45, 1.8, 7), bodyMat);
+        tail.rotation.x = -1.25; tail.position.set(0, 0.65, -1.2);
+        parts.body.add(tail); parts.tail = tail;
+        // Arms
+        [-1, 1].forEach(side => {
+          const arm = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.85, 0.4), bodyMat);
+          arm.position.set(side * 0.95, 1.55, 0.35); arm.rotation.x = -0.5;
+          parts.body.add(arm);
+        });
+      }
+      else if (kaijuId === 'dragon') {
+        // Red Dragon with horns & wings
+        const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.95, 1.9, 10), bodyMat);
+        torso.position.y = 1.25; parts.body.add(torso);
+        const head = new THREE.Mesh(new THREE.ConeGeometry(0.65, 1.3, 6), bodyMat);
+        head.rotation.x = Math.PI / 2; head.position.set(0, 2.45, 0.45);
+        parts.body.add(head);
+        [-1, 1].forEach(side => {
+          const horn = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.7, 5), glowMat);
+          horn.position.set(side * 0.35, 2.85, -0.05); horn.rotation.z = -side * 0.35;
+          parts.body.add(horn);
+
+          const wing = new THREE.Mesh(new THREE.BoxGeometry(1.7, 1.15, 0.08), new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.5 }));
+          wing.position.set(side * 1.45, 1.85, -0.45);
+          wing.rotation.y = side * 0.3;
+          parts.body.add(wing);
+          parts.wings.push({ mesh: wing, side });
+        });
+      }
+      else if (kaijuId === 'mecha') {
+        // Mecha Robot (Blue/White/Orange + Twin Jetpacks)
+        const whiteMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.4, roughness: 0.3 });
+        const chest = new THREE.Mesh(new THREE.BoxGeometry(1.45, 1.25, 0.95), bodyMat);
+        chest.position.y = 1.65; parts.body.add(chest);
+        const legs = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.95, 0.75), whiteMat);
+        legs.position.y = 0.55; parts.body.add(legs);
+        const head = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.65, 0.75), whiteMat);
+        head.position.y = 2.6; parts.body.add(head);
+        const visor = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.18, 0.1), glowMat);
+        visor.position.set(0, 2.62, 0.37); parts.body.add(visor);
+        // Twin rockets
+        [-0.48, 0.48].forEach(x => {
+          const pack = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.25, 1.1, 8), whiteMat);
+          pack.position.set(x, 2.1, -0.62); pack.rotation.x = -0.18;
+          const tip = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.4, 8), glowMat);
+          tip.position.y = 0.75; pack.add(tip);
+          parts.body.add(pack);
+        });
+        [-1, 1].forEach(side => {
+          const arm = new THREE.Mesh(new THREE.BoxGeometry(0.42, 1.0, 0.45), bodyMat);
+          arm.position.set(side * 1.0, 1.65, 0.15);
+          parts.body.add(arm);
+        });
+      }
+      else if (kaijuId === 'kraken') {
+        // Teal Kraken with tentacles & yellow eyes
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.95, 12, 12), bodyMat);
+        head.scale.set(0.9, 1.35, 0.9);
+        head.position.y = 1.95; parts.body.add(head);
+        [-0.35, 0.35].forEach(x => {
+          const eye = new THREE.Mesh(new THREE.SphereGeometry(0.18), eyeMat);
+          eye.position.set(x, 1.75, 0.76);
+          parts.body.add(eye);
+        });
+        for (let t = 0; t < 6; t++) {
+          const ang = (t * Math.PI * 2) / 6;
+          const tent = new THREE.Mesh(new THREE.ConeGeometry(0.22, 1.35, 7), bodyMat);
+          tent.position.set(Math.cos(ang) * 0.85, 0.65, Math.sin(ang) * 0.85);
+          tent.rotation.z = -Math.cos(ang) * 0.75;
+          tent.rotation.x = Math.sin(ang) * 0.75;
+          parts.body.add(tent);
+          parts.tentacles.push(tent);
+        }
+      }
+      else if (kaijuId === 'scorpion') {
+        // Dark Purple Giant Scorpion with Neon Green Stinger
+        const carapace = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.65, 1.55), bodyMat);
+        carapace.position.y = 0.7; parts.body.add(carapace);
+        [-0.25, 0.25].forEach(x => {
+          const eye = new THREE.Mesh(new THREE.SphereGeometry(0.11), glowMat);
+          eye.position.set(x, 0.92, 0.78); parts.body.add(eye);
+        });
+        // Giant front claws
+        [-1, 1].forEach(side => {
+          const claw = new THREE.Mesh(new THREE.SphereGeometry(0.42, 8, 8), bodyMat);
+          claw.scale.set(0.8, 0.6, 1.4);
+          claw.position.set(side * 0.9, 0.85, 1.05);
+          parts.body.add(claw);
+        });
+        // Curved Tail + Glowing Green Stinger
+        const tailBase = new THREE.Group();
+        tailBase.position.set(0, 1.05, -0.65);
+        for (let seg = 0; seg < 4; seg++) {
+          const s = new THREE.Mesh(new THREE.SphereGeometry(0.26 - seg * 0.03), bodyMat);
+          s.position.set(0, seg * 0.42, -0.25 + seg * 0.22);
+          tailBase.add(s);
+        }
+        const stinger = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.65, 6), glowMat);
+        stinger.rotation.x = Math.PI * 0.7;
+        stinger.position.set(0, 1.65, 0.65);
+        tailBase.add(stinger);
+        parts.body.add(tailBase);
+        parts.tail = tailBase;
+      }
+      else {
+        // Jellyfish Alien (Translucent dome + glowing brain + electric tentacles)
+        const domeMat = new THREE.MeshStandardMaterial({
+          color: 0xa855f7, emissive: 0x6d28d9, emissiveIntensity: 0.45,
+          transparent: true, opacity: 0.72, roughness: 0.15
+        });
+        const dome = new THREE.Mesh(new THREE.SphereGeometry(1.1, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.58), domeMat);
+        dome.position.y = 1.9; parts.body.add(dome);
+        const brain = new THREE.Mesh(new THREE.SphereGeometry(0.55, 10, 10), new THREE.MeshStandardMaterial({ color: 0xf472b6, emissive: 0xdb2777, emissiveIntensity: 0.5 }));
+        brain.position.y = 2.05; parts.body.add(brain);
+        [-0.36, 0.36].forEach(x => {
+          const eye = new THREE.Mesh(new THREE.SphereGeometry(0.18), glowMat);
+          eye.position.set(x, 1.95, 0.82); parts.body.add(eye);
+        });
+        for (let t = 0; t < 6; t++) {
+          const ang = (t * Math.PI * 2) / 6;
+          const tent = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.02, 1.5, 6), glowMat);
+          tent.position.set(Math.cos(ang) * 0.52, 1.05, Math.sin(ang) * 0.52);
+          parts.body.add(tent);
+          parts.tentacles.push(tent);
+        }
+      }
+
+      parts.body.traverse(obj => { if (obj.isMesh) { obj.castShadow = true; obj.receiveShadow = true; } });
+      group.add(parts.body);
+
+      // Ground Ring Aura (Active / City King indicator)
+      const ringGeo = new THREE.RingGeometry(1.25, 1.55, 32);
+      const ringMat = new THREE.MeshBasicMaterial({ color: 0x00f0ff, side: THREE.DoubleSide, transparent: true, opacity: 0.0 });
+      const ringMesh = new THREE.Mesh(ringGeo, ringMat);
+      ringMesh.rotation.x = -Math.PI / 2;
+      ringMesh.position.y = 0.05;
+      group.add(ringMesh);
+
+      // Billboard Sprite Nameplate above Monster
+      const labelSprite = createNameplateSprite('', '');
+      labelSprite.position.set(0, 3.65, 0);
+      group.add(labelSprite);
+
+      return { group, parts, ringMesh, labelSprite };
+    }
+
+    function createNameplateSprite(name, sub) {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 96;
+      const tex = new THREE.CanvasTexture(c);
+      const mat = new THREE.SpriteMaterial({ map: tex, depthTest: false });
+      const sp = new THREE.Sprite(mat);
+      sp.scale.set(3.2, 1.2, 1);
+      sp.userData.canvas = c;
+      sp.userData.tex = tex;
+      updateNameplateSprite(sp, name, sub, '#00f0ff');
+      return sp;
+    }
+
+    function updateNameplateSprite(sp, name, sub, borderColor) {
+      const c = sp.userData.canvas;
+      const ctx = c.getContext('2d');
+      ctx.clearRect(0, 0, 256, 96);
+      ctx.fillStyle = 'rgba(8, 12, 26, 0.85)';
+      ctx.strokeStyle = borderColor;
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.roundRect(8, 10, 240, 74, 16);
+      ctx.fill(); ctx.stroke();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 26px Kanit, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(name.slice(0, 14), 128, 42);
+
+      ctx.fillStyle = '#ffd166';
+      ctx.font = 'bold 21px Kanit, sans-serif';
+      ctx.fillText(sub, 128, 72);
+      sp.userData.tex.needsUpdate = true;
+    }
+
+    function createAllMonsterMeshes() {
+      game.players.forEach(p => {
+        const k = KAIJU_ROSTER[p.kaijuIdx];
+        const model = buildKaiju3DModel(k.id, k.color, k.accent);
+        const startPos = getMonsterTargetWorldPos(p);
+        model.group.position.copy(startPos);
+        model.group.lookAt(0, 0, 0);
+        wScene.add(model.group);
+
+        monsterMeshes[p.id] = {
+          ...model,
+          targetPos: startPos.clone(),
+          curPos: startPos.clone(),
+          animType: null,
+          animTimer: 0
+        };
+      });
+      sync3DSceneToState();
+    }
+
+    function sync3DSceneToState() {
+      if (!game || !wScene) return;
+      const activeId = getActivePlayer().id;
+      game.players.forEach(p => {
+        const m = monsterMeshes[p.id];
+        if (!m) return;
+        m.targetPos = getMonsterTargetWorldPos(p);
+
+        const isAct = p.id === activeId && p.alive && !game.winner;
+        const isWin = game.winner && game.winner.id === p.id;
+        const border = !p.alive ? '#ef4444' : isAct ? '#00f0ff' : p.inCity ? '#ff7b47' : '#64748b';
+        const subText = !p.alive ? '💀 KO!' : `❤️${p.hp}/${p.maxHp} | 🏆${p.vp}`;
+        updateNameplateSprite(m.labelSprite, `${p.inCity && p.alive ? '👑 ' : ''}${p.name}`, subText, border);
+
+        if (isWin) {
+          m.ringMesh.material.color.setHex(0xffd166);
+          m.ringMesh.material.opacity = 0.9;
+        } else if (isAct) {
+          m.ringMesh.material.color.setHex(0x00f0ff);
+          m.ringMesh.material.opacity = 0.8;
+        } else if (p.inCity && p.alive) {
+          m.ringMesh.material.color.setHex(0xff7b47);
+          m.ringMesh.material.opacity = 0.65;
+        } else {
+          m.ringMesh.material.opacity = 0.0;
+        }
+      });
+    }
+
+    // ==================== 3D FX EVENTS ====================
+    function playFXEvents(events) {
+      events.forEach(ev => {
+        if (ev.kind === 'sfx') sfx[ev.name]?.();
+        else if (ev.kind === 'diceRoll') trigger3DDiceSpin(ev.indices);
+        else if (ev.kind === 'popup') {
+          const m = monsterMeshes[ev.playerId];
+          if (m) spawnWorldPopup(m.curPos, ev.text, ev.style || 'vp');
+        }
+        else if (ev.kind === 'heal') {
+          sfx.heal();
+          const m = monsterMeshes[ev.playerId];
+          if (m) {
+            m.animType = 'heal'; m.animTimer = 0.7;
+            spawnParticles3D(m.curPos, 0x06d6a0, 14);
+            spawnWorldPopup(m.curPos, ev.text, 'heal');
+          }
+        }
+        else if (ev.kind === 'attack') {
+          sfx.hit();
+          camShake = 0.45;
+          const att = monsterMeshes[ev.attackerId];
+          const tgt = monsterMeshes[ev.targetId];
+          if (att && tgt) {
+            att.animType = 'attack'; att.animTimer = 0.55;
+            spawnBeam3D(att.curPos, tgt.curPos, game.players[ev.attackerId].inCity ? 0xff2a85 : 0x00f0ff);
+            setTimeout(() => {
+              if (ev.killed) {
+                sfx.kill();
+                tgt.animType = 'death'; tgt.animTimer = 1.0;
+                spawnParticles3D(tgt.curPos, 0xff4757, 26);
+                spawnWorldPopup(tgt.curPos, `💀 -${ev.dmg} KO!`, 'kill');
+              } else if (ev.dmg > 0) {
+                tgt.animType = 'hit'; tgt.animTimer = 0.55;
+                spawnParticles3D(tgt.curPos, 0xff7b47, 14);
+                spawnWorldPopup(tgt.curPos, `-${ev.dmg} 💥`, 'dmg');
+              } else {
+                tgt.animType = 'hit'; tgt.animTimer = 0.35;
+                spawnWorldPopup(tgt.curPos, `🛡️ กันได้ 0`, 'block');
+              }
+            }, 160);
+          }
+        }
+        else if (ev.kind === 'shockwave') {
+          spawnParticles3D(new THREE.Vector3(0, 0.5, 0), ev.color || 0x00f0ff, 22);
+        }
+        else if (ev.kind === 'win') {
+          sfx.win();
+          const m = monsterMeshes[ev.winnerId];
+          if (m) spawnParticles3D(m.curPos, 0xffd166, 35);
+          setTimeout(() => showVictoryModal(), 900);
+        }
+      });
+    }
+
+    function spawnBeam3D(fromVec, toVec, colorHex) {
+      const start = fromVec.clone().add(new THREE.Vector3(0, 1.8, 0));
+      const end = toVec.clone().add(new THREE.Vector3(0, 1.4, 0));
+      const dist = start.distanceTo(end);
+      const beam = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.16, 0.16, dist, 8),
+        new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.95 })
+      );
+      beam.position.copy(start).lerp(end, 0.5);
+      beam.lookAt(end);
+      beam.rotateX(Math.PI / 2);
+      wScene.add(beam);
+      worldBeams.push({ mesh: beam, life: 0.45 });
+    }
+
+    function spawnParticles3D(pos, colorHex, count = 16) {
+      const geo = new THREE.SphereGeometry(0.18, 6, 6);
+      const mat = new THREE.MeshBasicMaterial({ color: colorHex });
+      for (let i = 0; i < count; i++) {
+        const p = new THREE.Mesh(geo, mat);
+        p.position.copy(pos).add(new THREE.Vector3(0, 1.2, 0));
+        const vel = new THREE.Vector3((Math.random() - 0.5) * 9, Math.random() * 7 + 2, (Math.random() - 0.5) * 9);
+        wScene.add(p);
+        worldParticles.push({ mesh: p, vel, life: 0.75 });
+      }
+    }
+
+    function spawnWorldPopup(worldPos, text, style = 'dmg') {
+      if (!wCamera) return;
+      const v = worldPos.clone().add(new THREE.Vector3(0, 3.2, 0));
+      v.project(wCamera);
+      const x = (v.x * 0.5 + 0.5) * window.innerWidth;
+      const y = (-(v.y * 0.5) + 0.5) * window.innerHeight;
+      const div = document.createElement('div');
+      div.className = `world-popup ${style}`;
+      div.style.left = `${x}px`;
+      div.style.top = `${y}px`;
+      div.textContent = text;
+      document.getElementById('world-popups').appendChild(div);
+      setTimeout(() => div.remove(), 1300);
+    }
+
+    function animate3DWorld() {
+      requestAnimationFrame(animate3DWorld);
+      if (!wRenderer || !game) return;
+      const t = performance.now() * 0.001;
+      const dt = 0.016;
+
+      // Update Monster positions & animations
+      game.players.forEach(p => {
+        const m = monsterMeshes[p.id];
+        if (!m) return;
+        m.curPos.lerp(m.targetPos, 0.09);
+        m.group.position.copy(m.curPos);
+
+        // Look toward Center City (or toward opponents if inside city)
+        if (p.inCity && p.alive) {
+          m.group.rotation.y += 0.006;
+        } else {
+          const lookTarget = new THREE.Vector3(0, 0, 0);
+          const dx = lookTarget.x - m.curPos.x;
+          const dz = lookTarget.z - m.curPos.z;
+          m.group.rotation.y = Math.atan2(dx, dz);
+        }
+
+        // Idle & Combat Animations
+        const body = m.parts.body;
+        if (!p.alive) {
+          body.position.y = -0.3;
+          body.rotation.z = 1.35;
+          m.group.scale.setScalar(0.82);
+        } else {
+          body.rotation.z = 0;
+          m.group.scale.setScalar(p.inCity ? 1.15 : 1.0);
+          body.position.y = Math.sin(t * 3 + p.id) * 0.08;
+
+          if (m.parts.wings.length) {
+            m.parts.wings.forEach(w => { w.mesh.rotation.z = w.side * Math.sin(t * 5) * 0.25; });
+          }
+          if (m.parts.tentacles.length) {
+            m.parts.tentacles.forEach((ten, idx) => { ten.rotation.y = Math.sin(t * 4 + idx) * 0.25; });
+          }
+
+          if (m.animTimer > 0) {
+            m.animTimer -= dt;
+            if (m.animType === 'attack') {
+              body.position.z = Math.sin(m.animTimer * 12) * 0.9;
+              body.position.y += 0.4;
+            } else if (m.animType === 'hit') {
+              body.position.x = Math.sin(t * 48) * 0.35;
+              body.rotation.x = -0.25;
+            } else if (m.animType === 'heal') {
+              body.position.y += 0.35;
+            }
+          } else {
+            body.position.z = 0; body.position.x = 0; body.rotation.x = 0;
+          }
+
+          if (game.winner && game.winner.id === p.id) {
+            body.position.y = Math.abs(Math.sin(t * 7)) * 1.1;
+          }
+        }
+      });
+
+      // Update Particles & Beams
+      for (let i = worldParticles.length - 1; i >= 0; i--) {
+        const pt = worldParticles[i];
+        pt.life -= dt;
+        pt.vel.y -= 15 * dt;
+        pt.mesh.position.addScaledVector(pt.vel, dt);
+        pt.mesh.scale.setScalar(Math.max(0.01, pt.life));
+        if (pt.life <= 0) { wScene.remove(pt.mesh); worldParticles.splice(i, 1); }
+      }
+      for (let i = worldBeams.length - 1; i >= 0; i--) {
+        const bm = worldBeams[i];
+        bm.life -= dt;
+        bm.mesh.material.opacity = Math.max(0, bm.life * 2);
+        if (bm.life <= 0) { wScene.remove(bm.mesh); worldBeams.splice(i, 1); }
+      }
+
+      // CAMERA: Active Player Perspective!
+      let desiredPos, desiredLook;
+      const act = getActivePlayer();
+      const actMesh = monsterMeshes[act.id];
+
+      if (cameraMode === 'overview' || !actMesh) {
+        const ang = camOrbitOffset;
+        desiredPos = new THREE.Vector3(Math.sin(ang) * 21, 16, Math.cos(ang) * 21);
+        desiredLook = new THREE.Vector3(0, 1.2, 0);
+      } else if (act.inCity && act.alive) {
+        // Active player is in Center City: elevated behind center looking out at rivals
+        const ang = camOrbitOffset;
+        desiredPos = new THREE.Vector3(Math.sin(ang) * 10.5, 9.5, Math.cos(ang) * 10.5);
+        desiredLook = new THREE.Vector3(0, 1.2, 0);
+      } else {
+        // Active player is in Outer Ring: over-the-shoulder perspective looking toward City Center!
+        const pPos = actMesh.curPos.clone();
+        const dirOut = pPos.clone().normalize();
+        const camDistOut = 19.2;
+        const baseAngle = Math.atan2(dirOut.z, dirOut.x) + camOrbitOffset * 0.4;
+        desiredPos = new THREE.Vector3(Math.cos(baseAngle) * camDistOut, 7.2, Math.sin(baseAngle) * camDistOut);
+        desiredLook = new THREE.Vector3(0, 1.2, 0);
+      }
+
+      wCamera.position.lerp(desiredPos, 0.06);
+      if (camShake > 0) {
+        wCamera.position.x += (Math.random() - 0.5) * camShake;
+        wCamera.position.y += (Math.random() - 0.5) * camShake;
+        camShake *= 0.86;
+        if (camShake < 0.02) camShake = 0;
+      }
+      wCamera.lookAt(desiredLook);
+      wRenderer.render(wScene, wCamera);
+    }
+
+    // ==================== THREE.JS 3D DICE TRAY (TYPE 2) ====================
+    let dScene, dCamera, dRenderer, dieCubes = [], dieRings = [];
+    let dRaycaster = new THREE.Raycaster();
+    let diceFaceMaterials = [];
+
+    // Standard BoxGeometry face index mapping (+X=0, -X=1, +Y=2, -Y=3, +Z=4, -Z=5)
+    // Rotations so that each face index points straight toward +Z (camera)!
+    const FACE_TARGET_ROT = {
+      'claw':  { x: 0, y: -Math.PI / 2, z: 0 },     // face 0 (+X) -> +Z
+      'heart': { x: 0, y: Math.PI / 2, z: 0 },      // face 1 (-X) -> +Z
+      'coin':  { x: Math.PI / 2, y: 0, z: 0 },      // face 2 (+Y) -> +Z
+      '1':     { x: -Math.PI / 2, y: 0, z: 0 },     // face 3 (-Y) -> +Z
+      '2':     { x: 0, y: 0, z: 0 },                // face 4 (+Z) -> +Z
+      '3':     { x: 0, y: Math.PI, z: 0 }           // face 5 (-Z) -> +Z
+    };
+
+    function createDieFaceMaterial(faceObj) {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = faceObj.bg;
+      ctx.fillRect(0, 0, 256, 256);
+      ctx.strokeStyle = faceObj.fg;
+      ctx.lineWidth = 14;
+      ctx.strokeRect(10, 10, 236, 236);
+
+      ctx.fillStyle = faceObj.fg;
+      ctx.font = 'bold 118px Kanit, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(faceObj.icon, 128, 114);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 34px Kanit, sans-serif';
+      ctx.fillText(faceObj.label, 128, 208);
+
+      const tex = new THREE.CanvasTexture(c);
+      return new THREE.MeshStandardMaterial({ map: tex, roughness: 0.35, metalness: 0.1 });
+    }
+
+    function init3DDiceTray() {
+      if (dRenderer) return;
+      dScene = new THREE.Scene();
+      dCamera = new THREE.PerspectiveCamera(36, 6, 0.1, 100);
+      dCamera.position.set(0, 0.3, 9.2);
+
+      dRenderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+      dRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+      dScene.add(new THREE.AmbientLight(0xffffff, 1.1));
+      const dir = new THREE.DirectionalLight(0xffe8c2, 1.1);
+      dir.position.set(3, 6, 8);
+      dScene.add(dir);
+
+      diceFaceMaterials = DICE_FACES.map(f => createDieFaceMaterial(f));
+      const boxGeo = new THREE.BoxGeometry(1.18, 1.18, 1.18);
+      const ringGeo = new THREE.RingGeometry(0.76, 0.9, 24);
+
+      for (let i = 0; i < 6; i++) {
+        const mesh = new THREE.Mesh(boxGeo, diceFaceMaterials);
+        const xPos = (i - 2.5) * 1.95;
+        mesh.position.set(xPos, 0.15, 0);
+        dScene.add(mesh);
+
+        const ring = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: 0xffd166, side: THREE.DoubleSide, transparent: true, opacity: 0 }));
+        ring.rotation.x = -Math.PI / 2;
+        ring.position.set(xPos, -0.68, 0);
+        dScene.add(ring);
+
+        dieCubes.push({
+          mesh,
+          ring,
+          xBase: xPos,
+          spinTimer: 0,
+          targetRot: { x: 0, y: 0, z: 0 }
+        });
+      }
+
+      animate3DDice();
+    }
+
+    function attachDiceCanvasToDOM() {
+      const canvasEl = document.getElementById('dice-3d-canvas');
+      if (!canvasEl || !dRenderer) return;
+      if (dRenderer.domElement.parentNode !== canvasEl.parentNode) {
+        canvasEl.replaceWith(dRenderer.domElement);
+        dRenderer.domElement.id = 'dice-3d-canvas';
+        dRenderer.domElement.addEventListener('pointerdown', onDiceCanvasPointerDown);
+      }
+      resizeDiceRenderer();
+    }
+
+    function resizeDiceRenderer() {
+      if (!dRenderer) return;
+      const dom = dRenderer.domElement;
+      const parent = dom.parentElement;
+      if (!parent) return;
+      const w = parent.clientWidth || 600;
+      const h = parent.clientHeight || 120;
+      dRenderer.setSize(w, h, false);
+      dCamera.aspect = w / h;
+      dCamera.fov = w < 480 ? 48 : 34;
+      dCamera.updateProjectionMatrix();
+    }
+
+    function onDiceCanvasPointerDown(e) {
+      if (!game || game.phase !== 2 || !game.hasRolledOnce || !canMyDeviceControlActive()) return;
+      const rect = dRenderer.domElement.getBoundingClientRect();
+      const mouse = new THREE.Vector2(
+        ((e.clientX - rect.left) / rect.width) * 2 - 1,
+        -((e.clientY - rect.top) / rect.height) * 2 + 1
+      );
+      dRaycaster.setFromCamera(mouse, dCamera);
+      const hits = dRaycaster.intersectObjects(dieCubes.map(d => d.mesh));
+      if (hits.length > 0) {
+        const idx = dieCubes.findIndex(d => d.mesh === hits[0].object);
+        if (idx !== -1) dispatchAction('TOGGLE_LOCK', { idx });
+      }
+    }
+
+    function trigger3DDiceSpin(indices) {
+      indices.forEach(i => {
+        if (dieCubes[i]) dieCubes[i].spinTimer = 0.55;
+      });
+    }
+
+    function animate3DDice() {
+      requestAnimationFrame(animate3DDice);
+      if (!dRenderer || !game || game.phase !== 2) return;
+      const dt = 0.016;
+
+      game.dice.forEach((d, i) => {
+        const dc = dieCubes[i];
+        if (!dc) return;
+        const tRot = FACE_TARGET_ROT[d.face] || { x: 0, y: 0, z: 0 };
+
+        if (!game.hasRolledOnce) {
+          dc.mesh.rotation.x += 0.015;
+          dc.mesh.rotation.y += 0.02;
+          dc.mesh.position.y = 0.12;
+        } else if (dc.spinTimer > 0) {
+          dc.spinTimer -= dt;
+          dc.mesh.rotation.x += 0.42;
+          dc.mesh.rotation.y += 0.36;
+          dc.mesh.position.y = 0.15 + Math.abs(Math.sin(dc.spinTimer * 12)) * 0.75;
+        } else {
+          dc.mesh.rotation.x += (tRot.x - dc.mesh.rotation.x) * 0.22;
+          dc.mesh.rotation.y += (tRot.y - dc.mesh.rotation.y) * 0.22;
+          dc.mesh.rotation.z += (tRot.z - dc.mesh.rotation.z) * 0.22;
+          dc.mesh.position.y += ((d.locked ? 0.3 : 0.12) - dc.mesh.position.y) * 0.2;
+        }
+
+        dc.ring.material.opacity = d.locked && game.hasRolledOnce ? 0.95 : 0;
+        dc.mesh.scale.setScalar(d.locked && game.hasRolledOnce ? 1.07 : 1.0);
+      });
+
+      dRenderer.render(dScene, dCamera);
+    }
+
+    function resize3DRenderers() {
+      if (wRenderer && wCamera) {
+        wCamera.aspect = window.innerWidth / window.innerHeight;
+        wCamera.updateProjectionMatrix();
+        wRenderer.setSize(window.innerWidth, window.innerHeight);
+      }
+      resizeDiceRenderer();
+    }
+    window.addEventListener('resize', resize3DRenderers);
+
+    // ==================== HUD RENDERING ====================
+    function renderAllHUD() {
+      if (!game) return;
+      document.getElementById('hud-round').textContent = `รอบที่ ${game.round}`;
+      document.getElementById('arena-caption').innerHTML = game.arenaCaption;
+
+      document.querySelectorAll('#phase-stepper .phase-step').forEach(el => {
+        const p = Number(el.dataset.phase);
+        el.classList.toggle('active', p === game.phase);
+        el.classList.toggle('done', p < game.phase);
+      });
+
+      // Left Compact Roster
+      const actId = getActivePlayer().id;
+      document.getElementById('hud-roster').innerHTML = game.players.map(p => {
+        const hpPct = Math.max(0, Math.min(100, (p.hp / p.maxHp) * 100));
+        const vpPct = Math.max(0, Math.min(100, (p.vp / 20) * 100));
+        const atkB = countItem(p, 'laser');
+        const def = countItem(p, 'armor');
+        const badge = !p.alive
+          ? '<span class="mini-badge dead">💀</span>'
+          : p.inCity
+            ? '<span class="mini-badge city">🏙️ ในเมือง</span>'
+            : '<span class="mini-badge outer">รอบนอก</span>';
+
+        return `
+          <div class="mini-pc ${p.id === actId && p.alive ? 'active' : ''} ${p.inCity && p.alive ? 'in-city' : ''} ${!p.alive ? 'dead' : ''}">
+            <div class="mini-pc-head">
+              <span class="mini-pc-name">${p.emoji} ${escapeHtml(p.name)}</span>
+              ${badge}
+            </div>
+            <div class="mini-bars">
+              <div>
+                <div style="display:flex;justify-content:space-between;font-size:0.62rem;"><span>❤️</span><span>${p.hp}/${p.maxHp}</span></div>
+                <div class="bar-track"><div class="bar-fill fill-hp" style="width:${hpPct}%"></div></div>
+              </div>
+              <div>
+                <div style="display:flex;justify-content:space-between;font-size:0.62rem;"><span>🏆</span><span>${p.vp}/20</span></div>
+                <div class="bar-track"><div class="bar-fill fill-vp" style="width:${vpPct}%"></div></div>
+              </div>
+            </div>
+            <div class="mini-stats">
+              <span>⚔️${p.baseAtk}${atkB ? `+${atkB}` : ''}</span>
+              <span>🛡️${def}</span>
+              <span>🪙${p.coins}</span>
+            </div>
+            ${p.items.length ? `<div class="mini-items">${p.items.map(it => `<span class="mini-item-tag" title="${escapeHtml(it.name)}">${it.icon}</span>`).join('')}</div>` : ''}
+          </div>
+        `;
+      }).join('');
+
+      // Right Compact Log
+      document.getElementById('log-feed').innerHTML = game.logs.map(l => `<div class="log-item ${l.category}">${l.html}</div>`).join('');
+
+      // Bottom Dock Workspace
+      renderBottomDock();
+
+      // Phase 4 Modal Handling
+      if (game.phase === 4 && game.pendingCityDecision) {
+        const def = game.players[game.pendingCityDecision.defenderId];
+        const att = game.players[game.pendingCityDecision.attackerId];
+        if (canMyDeviceDecideCity()) {
+          document.getElementById('city-modal-desc').innerHTML = `
+            ถึงตาตัดสินใจของ ${def.emoji} <strong>${escapeHtml(def.name)}</strong>!<br>
+            ถูก ${att.emoji} <strong>${escapeHtml(att.name)}</strong> ตีเข้า <strong>${game.pendingCityDecision.damage} ดาเมจ</strong> (HP เหลือ ${def.hp}/${def.maxHp})
+          `;
+          document.getElementById('city-modal').classList.remove('hidden');
+        } else {
+          document.getElementById('city-modal').classList.add('hidden');
+        }
+      } else {
+        document.getElementById('city-modal').classList.add('hidden');
+      }
+    }
+
+    function renderBottomDock() {
+      const dock = document.getElementById('bottom-dock');
+      const p = getActivePlayer();
+      const myTurn = canMyDeviceControlActive();
+
+      if (game.winner) {
+        dock.innerHTML = `<div style="text-align:center; font-weight:700; color:var(--neon-gold);">👑 ${game.winner.emoji} ${escapeHtml(game.winner.name)} ชนะเกม! (${game.winReason})</div>`;
+        return;
+      }
+
+      const waitNote = !myTurn
+        ? `<span class="pill" style="border-color:var(--neon-gold); color:var(--neon-gold);">⏳ รอ ${escapeHtml(p.name)} เล่น...</span>`
+        : `<span class="pill">▶ ตาของคุณ!</span>`;
+
+      if (game.phase === 1) {
+        dock.innerHTML = `
+          <div class="dock-header">
+            <div class="dock-turn-who">${p.emoji} ${escapeHtml(p.name)} — 🛒 ร้านค้า <span style="color:var(--neon-gold);">(🪙 ${p.coins})</span></div>
+            ${waitNote}
+          </div>
+          <div class="shop-grid">
+            ${game.shopOffers.map((it, idx) => {
+              const dup = it.unique && countItem(p, it.id) > 0;
+              const medBlk = it.id === 'medkit' && (p.inCity || p.hp >= p.maxHp);
+              const poor = p.coins < it.cost;
+              let lbl = `ซื้อ (${it.cost} 🪙)`;
+              if (dup) lbl = 'มีแล้ว';
+              else if (it.id === 'medkit' && p.inCity) lbl = 'ห้ามฮีลในเมือง';
+              else if (it.id === 'medkit' && p.hp >= p.maxHp) lbl = 'HP เต็ม';
+              else if (poor) lbl = `ไม่พอ (${it.cost}🪙)`;
+              const disabled = !myTurn || dup || medBlk || poor;
+              return `
+                <div class="shop-card">
+                  <div>
+                    <div class="shop-card-top"><span class="shop-icon">${it.icon}</span><span class="shop-price">🪙 ${it.cost}</span></div>
+                    <div class="shop-name">${it.name}</div>
+                    <div class="shop-desc">${it.desc}</div>
+                  </div>
+                  <button class="btn ${disabled ? 'btn-ghost' : 'btn-gold'}" ${disabled ? 'disabled' : ''} onclick="buyShopItem(${idx})">${lbl}</button>
+                </div>
+              `;
+            }).join('')}
+          </div>
+          <div class="dock-controls">
+            <span class="dock-phase-sub">ซื้อไอเทมได้ตามเหรียญที่มี หรือกดข้ามเพื่อทอยเต๋า</span>
+            <button class="btn btn-primary" ${!myTurn ? 'disabled' : ''} onclick="finishShopPhase()">ข้าม / ไปทอยเต๋า 3D 🎲 ➡️</button>
+          </div>
+        `;
+      }
+      else if (game.phase === 2) {
+        const left = game.maxRolls - game.rollsUsed;
+        const canReroll = myTurn && game.hasRolledOnce && left > 0 && game.dice.some(d => !d.locked);
+        dock.innerHTML = `
+          <div class="dock-header">
+            <div class="dock-turn-who">${p.emoji} ${escapeHtml(p.name)} — 🎲 ลูกเต๋า 3D (${game.rollsUsed}/${game.maxRolls})</div>
+            ${waitNote}
+          </div>
+          <div class="dice-3d-wrap">
+            <canvas id="dice-3d-canvas"></canvas>
+            <div class="dice-labels-overlay">
+              ${game.dice.map((d, idx) => {
+                const f = DICE_FACES.find(x => x.id === d.face);
+                return `<div class="die-mini-tag ${d.locked ? 'locked' : ''}">${!game.hasRolledOnce ? '❓' : (d.locked ? '🔒 ' : '') + f.label}</div>`;
+              }).join('')}
+            </div>
+          </div>
+          <div class="dock-controls">
+            <span class="dock-phase-sub">${!game.hasRolledOnce ? 'กดทอยลูกเต๋า 3D!' : 'แตะที่ลูกเต๋า 3D เพื่อล็อก (🔒) แล้วทอยใหม่'}</span>
+            <div style="display:flex; gap:8px;">
+              ${!game.hasRolledOnce
+                ? `<button class="btn btn-primary" ${!myTurn ? 'disabled' : ''} onclick="rollDiceAction()">🎲 ทอยเต๋า 3D!</button>`
+                : `<button class="btn btn-primary" ${!canReroll ? 'disabled' : ''} onclick="rollDiceAction()">🔄 ทอยใหม่ (${left})</button>
+                   <button class="btn btn-success" ${!myTurn ? 'disabled' : ''} onclick="confirmDiceAction()">✅ ยืนยันผล</button>`}
+            </div>
+          </div>
+        `;
+        attachDiceCanvasToDOM();
+      }
+      else if (game.phase === 3 || game.phase === 4) {
+        const res = game.lastResolution;
+        if (!res) return;
+        dock.innerHTML = `
+          <div class="dock-header">
+            <div class="dock-turn-who">${p.emoji} ${escapeHtml(p.name)} — ⚡ ผลลัพธ์</div>
+            ${waitNote}
+          </div>
+          <div class="resolve-grid">
+            <div class="resolve-box"><div class="lbl">🏆 แต้ม</div><div class="val" style="color:var(--neon-gold);">+${res.vpGained}</div></div>
+            <div class="resolve-box"><div class="lbl">🪙 เหรียญ</div><div class="val" style="color:#fbbf24;">+${res.coinsGained}</div></div>
+            <div class="resolve-box"><div class="lbl">❤️ ฮีล</div><div class="val" style="color:${res.healBlocked ? 'var(--neon-red)' : 'var(--neon-green)'};">${res.healBlocked ? 'ห้ามฮีล' : `+${res.hpHealed}`}</div></div>
+            <div class="resolve-box"><div class="lbl">⚔️ โจมตี</div><div class="val" style="color:var(--neon-pink);">${res.rawDamage}</div></div>
+          </div>
+          <div class="dock-controls">
+            <span class="dock-phase-sub">${game.phase === 4 ? '⏳ รอเจ้าเมืองตัดสินใจว่าจะอยู่ต่อหรือหนี...' : (res.combatEvents.length ? res.combatEvents.map(e => `${e.targetEmoji}-${e.dmg}`).join(' ') : 'จบเฟสทอยเต๋า')}</span>
+            ${game.phase === 3 ? `<button class="btn btn-primary" ${!myTurn ? 'disabled' : ''} onclick="proceedResolveAction()">${res.shouldAskCityControl ? 'เข้าเฟสยึดเมือง 🏙️ ➡️' : 'ส่งตาให้คนถัดไป ➡️'}</button>` : ''}
+          </div>
+        `;
+      }
+    }
+
+    function showVictoryModal() {
+      if (!game || !game.winner) return;
+      const w = game.winner;
+      document.getElementById('victory-winner-box').innerHTML = `
+        <div style="font-size:2.8rem;">${w.emoji}</div>
+        <div style="font-size:1.35rem; font-weight:800;">${escapeHtml(w.name)}</div>
+        <div style="color:var(--neon-cyan); font-size:0.9rem;">${game.winReason}</div>
+      `;
+      const sorted = [...game.players].sort((a, b) => (a.id === w.id ? -1 : b.id === w.id ? 1 : b.vp - a.vp));
+      document.getElementById('victory-scoreboard').innerHTML = sorted.map((p, idx) => `
+        <div style="display:flex; justify-content:space-between; padding:5px 2px; border-bottom:1px solid rgba(255,255,255,0.08); font-size:0.86rem;">
+          <span>#${idx + 1} ${p.emoji} ${escapeHtml(p.name)} ${p.id === w.id ? '👑' : (!p.alive ? '💀' : '')}</span>
+          <span>🏆${p.vp} | ❤️${p.hp} | 🪙${p.coins}</span>
+        </div>
+      `).join('');
+      document.getElementById('victory-modal').classList.remove('hidden');
+    }
+
+    // ==================== GLOBAL HELPERS ====================
+    window.toggleCameraMode = () => {
+      cameraMode = cameraMode === 'player' ? 'overview' : 'player';
+      camOrbitOffset = 0;
+      document.getElementById('cam-toggle-btn').textContent = cameraMode === 'player' ? '🎥 มุมผู้เล่น' : '🦅 ภาพรวม';
+    };
+    window.toggleMobileLog = () => { document.getElementById('hud-log').classList.toggle('mobile-open'); };
+    window.toggleMute = () => {
+      isMuted = !isMuted;
+      document.getElementById('mute-btn').textContent = isMuted ? '🔇' : '🔊';
+      showToast(isMuted ? 'ปิดเสียงแล้ว' : 'เปิดเสียงแล้ว');
+    };
+    window.openRulesModal = () => document.getElementById('rules-modal').classList.remove('hidden');
+    window.closeRulesModal = () => document.getElementById('rules-modal').classList.add('hidden');
+    window.confirmReset = () => { if (confirm('ต้องการกลับไปหน้าหลัก / เริ่มเกมใหม่หรือไม่?')) resetToSetup(); };
+
+    window.resetToSetup = () => {
+      if (botTimer) { clearTimeout(botTimer); botTimer = null; }
+      leaveOnlineLobby();
+      document.getElementById('victory-modal').classList.add('hidden');
+      document.getElementById('city-modal').classList.add('hidden');
+      document.getElementById('game-screen').classList.add('hidden');
+      document.getElementById('setup-screen').classList.remove('hidden');
+      game = null;
+    };
+
+    function showToast(msg) {
+      const el = document.createElement('div');
+      el.className = 'toast';
+      el.textContent = msg;
+      document.getElementById('toast-container').appendChild(el);
+      setTimeout(() => el.remove(), 2400);
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    initSetup();
+  </script>
+</body>
+</html>
+```
+
