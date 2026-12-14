@@ -1,4 +1,3 @@
-
 ```html
 <!DOCTYPE html>
 <html lang="th">
@@ -10,8 +9,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700;800&family=Orbitron:wght@600;700;900&display=swap" rel="stylesheet" />
 
-  <!-- PeerJS for Room-Code Online Multiplayer -->
-  <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"></script>
+  <!-- MQTT over WSS for Reliable PC <-> Mobile Room Multiplayer -->
+  <script src="https://cdn.jsdelivr.net/npm/mqtt@5.15.2/dist/mqtt.min.js"></script>
 
   <!-- Three.js ES Module Import Map -->
   <script type="importmap">
@@ -28,7 +27,6 @@
       --glass: rgba(12, 18, 36, 0.84);
       --glass-strong: rgba(10, 15, 30, 0.93);
       --border: rgba(255, 190, 95, 0.28);
-      --border-cyan: rgba(0, 240, 255, 0.35);
       --neon-cyan: #00f0ff;
       --neon-pink: #ff2a85;
       --neon-gold: #ffd166;
@@ -54,7 +52,6 @@
     .hidden { display: none !important; }
     .font-sci { font-family: 'Orbitron', 'Kanit', sans-serif; }
 
-    /* Buttons */
     .btn {
       font-family: 'Kanit', sans-serif;
       font-weight: 600;
@@ -237,6 +234,16 @@
       gap: 10px;
     }
 
+    .net-status {
+      font-size: 0.82rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
     /* ================= FULLSCREEN 3D GAME VIEWPORT + HUD ================= */
     #game-screen {
       position: fixed;
@@ -286,7 +293,6 @@
       100% { opacity: 0; transform: translate(-50%, -180%) scale(0.95); }
     }
 
-    /* HUD Overlay Shell */
     .hud-layer {
       position: absolute;
       inset: 0;
@@ -300,7 +306,6 @@
     }
     .hud-interactive { pointer-events: auto; }
 
-    /* Top HUD Bar */
     .hud-top {
       display: flex;
       align-items: center;
@@ -354,7 +359,6 @@
     .hud-top-btns { display: flex; gap: 5px; flex-wrap: wrap; }
     .hud-top-btns .btn { padding: 5px 10px; font-size: 0.78rem; border-radius: 8px; }
 
-    /* Middle Perimeter Rails (Left Roster + Right Log) */
     .hud-middle {
       flex: 1;
       display: flex;
@@ -365,7 +369,6 @@
       overflow: hidden;
     }
 
-    /* Compact Left Player Cards */
     .hud-roster {
       width: 215px;
       max-height: 100%;
@@ -409,7 +412,6 @@
     .mini-items { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 3px; }
     .mini-item-tag { background: rgba(168, 85, 247, 0.22); border: 1px solid rgba(168, 85, 247, 0.45); border-radius: 4px; padding: 0px 4px; font-size: 0.6rem; }
 
-    /* Compact Right Log */
     .hud-log {
       width: 235px;
       max-height: 100%;
@@ -447,7 +449,6 @@
     .log-item.shop { border-left-color: var(--neon-purple); background: rgba(168, 85, 247, 0.1); }
     .log-item.turn { border-left-color: #38bdf8; background: rgba(56, 189, 248, 0.15); font-weight: 600; }
 
-    /* Center Floating Action Banner */
     .center-toast-caption {
       align-self: flex-start;
       background: rgba(8, 12, 26, 0.85);
@@ -461,11 +462,10 @@
       box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
     }
 
-    /* ================= BOTTOM-CENTER BIG WORKSPACE (SHOP + 3D DICE TRAY) ================= */
     .hud-bottom-dock {
       align-self: center;
       width: 100%;
-      max-width: 780px;
+      max-width: 800px;
       background: var(--glass-strong);
       backdrop-filter: blur(10px);
       border: 1.5px solid var(--border);
@@ -485,7 +485,6 @@
     .dock-turn-who { font-size: 0.98rem; font-weight: 700; display: flex; align-items: center; gap: 7px; }
     .dock-phase-sub { font-size: 0.8rem; color: var(--neon-cyan); }
 
-    /* Big Shop Grid */
     .shop-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -517,13 +516,13 @@
     .shop-desc { font-size: 0.76rem; color: #cbd5e1; line-height: 1.3; }
     .shop-card .btn { padding: 7px 10px; font-size: 0.84rem; width: 100%; }
 
-    /* 3D Dice Tray (Type 2!) */
+    /* Larger 3D Dice Tray with exact 6-column alignment */
     .dice-3d-wrap {
       position: relative;
       width: 100%;
-      height: 128px;
-      background: radial-gradient(ellipse at center, rgba(255, 123, 71, 0.14), rgba(6, 10, 22, 0.82));
-      border: 1.5px solid rgba(0, 240, 255, 0.3);
+      height: 158px;
+      background: radial-gradient(ellipse at center, rgba(255, 123, 71, 0.16), rgba(6, 10, 22, 0.86));
+      border: 1.5px solid rgba(0, 240, 255, 0.35);
       border-radius: 14px;
       overflow: hidden;
       margin-bottom: 10px;
@@ -537,20 +536,20 @@
     }
     .dice-labels-overlay {
       position: absolute;
-      bottom: 3px;
+      bottom: 5px;
       left: 0;
       right: 0;
       display: grid;
       grid-template-columns: repeat(6, 1fr);
       pointer-events: none;
-      padding: 0 8px;
+      padding: 0;
     }
     .die-mini-tag {
       text-align: center;
-      font-size: 0.68rem;
+      font-size: 0.75rem;
       font-weight: 700;
-      color: #cbd5e1;
-      text-shadow: 0 1px 4px #000;
+      color: #e2e8f0;
+      text-shadow: 0 1px 5px #000;
     }
     .die-mini-tag.locked { color: var(--neon-gold); }
 
@@ -562,7 +561,6 @@
       gap: 8px;
     }
 
-    /* Resolve Grid */
     .resolve-grid {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
@@ -579,7 +577,6 @@
     .resolve-box .val { font-size: 1.3rem; font-weight: 800; }
     .resolve-box .lbl { font-size: 0.72rem; color: var(--text-muted); }
 
-    /* Mobile Adaptations */
     .mobile-log-toggle { display: none; }
     @media (max-width: 860px) {
       .hud-middle { flex-direction: column; align-items: stretch; }
@@ -597,12 +594,12 @@
       .mobile-log-toggle { display: inline-flex; }
       .hud-bottom-dock { padding: 10px; }
       .shop-grid { grid-template-columns: 1fr; max-height: 220px; overflow-y: auto; }
-      .dice-3d-wrap { height: 108px; }
+      .dice-3d-wrap { height: 132px; }
+      .die-mini-tag { font-size: 0.66rem; }
       .resolve-grid { grid-template-columns: repeat(2, 1fr); }
       .phase-stepper { display: none; }
     }
 
-    /* Modals & Toasts */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -652,10 +649,9 @@
     <div class="hero-banner">
       <div style="font-size: 2.3rem;">🦖🏙️🔥</div>
       <h1 class="font-sci">KAIJU: KING OF TOKYO 3D</h1>
-      <p>เล่นได้ทั้งบนคอมพิวเตอร์และมือถือ • รองรับเล่นข้ามเครื่องด้วยเลขห้อง & เล่นจอเดียวกัน</p>
+      <p>เล่นข้ามเครื่อง คอม ↔ มือถือ ด้วยระบบห้อง WSS (ไม่ติดเน็ตมือถือ 4G/5G) & เล่นจอเดียวกัน</p>
     </div>
 
-    <!-- Mode Tabs -->
     <div class="mode-tabs">
       <button class="mode-tab active" id="tab-pass" onclick="switchMode('passplay')">
         <strong>📱 เล่นเครื่องเดียวกัน</strong>
@@ -667,7 +663,7 @@
       </button>
       <button class="mode-tab" id="tab-join" onclick="switchMode('join')">
         <strong>🔑 ใส่เลขห้องเข้าร่วม</strong>
-        <span>จอยห้องเพื่อนด้วยเลข 4 หลัก</span>
+        <span>จอยห้องเพื่อน (คอม/มือถือ)</span>
       </button>
     </div>
 
@@ -684,7 +680,7 @@
       </div>
 
       <div class="setup-card">
-        <div class="setup-title">👾 ตั้งชื่อและเลือกตัวละครไคจู (ตาม Roster)</div>
+        <div class="setup-title">👾 ตั้งชื่อและเลือกตัวละครไคจู</div>
         <div class="players-setup-grid" id="players-setup-grid"></div>
       </div>
 
@@ -710,7 +706,7 @@
             <div class="kaiju-picker" id="host-kaiju-picker" style="margin-top:6px;"></div>
             <div id="host-kaiju-label" style="font-size:0.82rem; color:var(--neon-cyan); margin-top:4px;"></div>
           </div>
-          <button class="btn btn-gold" style="padding:12px;" onclick="createOnlineRoom()">
+          <button class="btn btn-gold" id="host-create-btn" style="padding:12px;" onclick="createOnlineRoom()">
             🌐 สร้างห้องและรับเลขห้อง 4 หลัก
           </button>
         </div>
@@ -718,7 +714,7 @@
 
       <div class="setup-card hidden" id="host-lobby-step">
         <div class="setup-title">
-          <span>📡 ห้องพร้อมแล้ว! บอกเลขห้องนี้ให้เพื่อนกรอก</span>
+          <span>📡 ห้องพร้อมแล้ว! <span class="net-status" id="host-net-status">🟡 กำลังเชื่อมต่อ...</span></span>
           <button class="btn btn-ghost" style="padding:5px 10px; font-size:0.8rem;" onclick="leaveOnlineLobby()">❌ ปิดห้อง</button>
         </div>
         <div style="text-align:center; margin:10px 0;">
@@ -767,7 +763,7 @@
 
       <div class="setup-card hidden" id="join-waiting-step">
         <div class="setup-title">
-          <span>✅ เข้าห้อง <strong id="joined-room-code">----</strong> สำเร็จ!</span>
+          <span>✅ เข้าห้อง <strong id="joined-room-code">----</strong> สำเร็จ! <span class="net-status" id="join-net-status">🟢 ออนไลน์</span></span>
           <button class="btn btn-ghost" style="padding:5px 10px; font-size:0.8rem;" onclick="leaveOnlineLobby()">ออก</button>
         </div>
         <p style="font-size:0.9rem; color:var(--neon-cyan);">รอหัวหน้าห้องกดเริ่มเกม...</p>
@@ -782,7 +778,6 @@
     <div id="world-popups"></div>
 
     <div class="hud-layer">
-      <!-- TOP SLIM BAR -->
       <header class="hud-top hud-interactive">
         <div class="hud-brand">
           <strong>🦖 TOKYO 3D</strong>
@@ -806,7 +801,6 @@
         </div>
       </header>
 
-      <!-- MIDDLE PERIMETER: LEFT MINI ROSTER | CAPTION | RIGHT MINI LOG -->
       <div class="hud-middle">
         <aside class="hud-roster hud-interactive" id="hud-roster"></aside>
 
@@ -818,7 +812,6 @@
         </aside>
       </div>
 
-      <!-- BOTTOM-CENTER BIG WORKSPACE (SHOP + 3D DICE TRAY) -->
       <div class="hud-bottom-dock hud-interactive" id="bottom-dock"></div>
     </div>
   </section>
@@ -845,9 +838,10 @@
       </div>
       <div style="font-size:0.88rem; color:#cbd5e1; display:grid; gap:10px;">
         <div><strong style="color:var(--neon-gold);">🏆 เงื่อนไขชนะ:</strong> สะสมครบ <strong>20 แต้ม (VP)</strong> หรือเหลือรอดเป็น <strong>คนสุดท้าย</strong> ชนะทันที!</div>
+        <div><strong style="color:var(--neon-gold);">💀 โบนัสกำจัดคู่ต่อสู้ (KO):</strong> หากโจมตีทำให้ผู้เล่นอื่น HP เหลือ 0 ได้ รับทันที <strong>+3 แต้ม (VP)</strong> ต่อ 1 คนที่กำจัดได้!</div>
         <div><strong style="color:var(--neon-gold);">🏙️ ใจกลางเมือง:</strong> คนที่สุ่มเข้าเมืองตอนเริ่มเกมได้เริ่มตาแรก (ยังไม่ได้โบนัสแต้มจนกว่าจะวนกลับมาตาตัวเอง) • อยู่ครบวงรอบรับ <strong>+2 🏆</strong> (+3 กับมงกุฎ) • <strong>ห้ามฮีล HP จาก ❤️ เด็ดขาด</strong></div>
         <div><strong style="color:var(--neon-gold);">🎲 ลูกเต๋า 3D:</strong> จิ้ม/คลิกที่ตัวลูกเต๋า 3D เพื่อล็อก (🔒) และทอยใหม่ได้สูงสุด 2 ครั้ง • ⚔️ ตี 1 ดาเมจ • ❤️ ฮีล +1 (นอกเมือง) • 🪙 +1 เหรียญ • 1️⃣2️⃣3️⃣ ครบ 3 ลูกได้ 3/4/5 แต้ม (+1 ต่อลูกที่เกิน)</div>
-        <div><strong style="color:var(--neon-gold);">🎥 มุมกล้อง 3D:</strong> กล้องจะหมุนตามมุมมองของตัวละครที่เล่นอยู่ในตานั้นโดยอัตโนมัติ (หรือกด 🎥 มุมขวาบนเพื่อดูภาพรวมเมือง และลากนิ้ว/เมาส์หมุนมุมกล้องเบาๆ ได้)</div>
+        <div><strong style="color:var(--neon-gold);">🎥 มุมกล้อง 3D:</strong> กล้องจะหันตามมุมมองของตัวละครที่เล่นอยู่ในตานั้นโดยอัตโนมัติ (หรือกด 🎥 มุมขวาบนเพื่อดูภาพรวมเมือง)</div>
       </div>
     </div>
   </div>
@@ -870,7 +864,7 @@
   <script type="module">
     import * as THREE from 'three';
 
-    // ==================== GAME CONSTANTS (MATCHING MONSTER ROSTER) ====================
+    // ==================== GAME CONSTANTS ====================
     const KAIJU_ROSTER = [
       { id: 'kaiju',    emoji: '🦖', name: 'ไคจู',             eng: 'KAIJU',           color: 0x3fa34d, accent: 0x00f0ff },
       { id: 'dragon',   emoji: '🐉', name: 'มังกร',            eng: 'DRAGON',          color: 0xd62828, accent: 0xf77f00 },
@@ -881,12 +875,12 @@
     ];
 
     const DICE_FACES = [
-      { id: 'claw',  icon: '⚔️', label: 'โจมตี',  bg: '#3b0d1e', fg: '#ff477e', sym: '⚔' },
-      { id: 'heart', icon: '❤️', label: 'หัวใจ',   bg: '#083328', fg: '#06d6a0', sym: '♥' },
-      { id: 'coin',  icon: '🪙', label: 'เหรียญ',  bg: '#382706', fg: '#ffd166', sym: '🪙' },
-      { id: '1',     icon: '1️⃣', label: 'เลข 1',  bg: '#102447', fg: '#60a5fa', sym: '1' },
-      { id: '2',     icon: '2️⃣', label: 'เลข 2',  bg: '#1c1d4a', fg: '#a78bfa', sym: '2' },
-      { id: '3',     icon: '3️⃣', label: 'เลข 3',  bg: '#321445', fg: '#f472b6', sym: '3' }
+      { id: 'claw',  icon: '⚔️', label: 'โจมตี',  bg: '#3b0d1e', fg: '#ff477e' },
+      { id: 'heart', icon: '❤️', label: 'หัวใจ',   bg: '#083328', fg: '#06d6a0' },
+      { id: 'coin',  icon: '🪙', label: 'เหรียญ',  bg: '#382706', fg: '#ffd166' },
+      { id: '1',     icon: '1️⃣', label: 'เลข 1',  bg: '#102447', fg: '#60a5fa' },
+      { id: '2',     icon: '2️⃣', label: 'เลข 2',  bg: '#1c1d4a', fg: '#a78bfa' },
+      { id: '3',     icon: '3️⃣', label: 'เลข 3',  bg: '#321445', fg: '#f472b6' }
     ];
 
     const SHOP_ITEMS = [
@@ -927,22 +921,26 @@
       win: () => { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => playTone(f, 0.22, 'triangle', 0.08), i * 110)); }
     };
 
-    // ==================== STATE & NETWORKING ====================
-    let currentMode = 'passplay'; // 'passplay' | 'host' | 'join'
+    // ==================== STATE & NETWORKING (MQTT WSS RELAY) ====================
+    const MQTT_BROKER_URL = 'wss://broker.emqx.io:8084/mqtt';
+    const TOPIC_PREFIX = 'kaijutokyo3d-room-v2';
+    const utf8Decoder = new TextDecoder();
+
     let setupCount = 3;
     let setupPlayers = Array.from({ length: 6 }, (_, i) => ({ name: `ผู้เล่น ${i + 1}`, kaijuIdx: i }));
     let hostKaijuIdx = 0;
     let joinKaijuIdx = 1;
 
-    // Online PeerJS vars
     let net = {
-      role: 'local', // 'local' | 'host' | 'guest'
-      peer: null,
+      role: 'local',
+      client: null,
       roomCode: '',
       myPeerId: '',
-      connections: {}, // host: peerId -> conn
-      hostConn: null,  // guest: conn to host
-      lobbyPlayers: [] // { peerId, name, kaijuIdx, isBot }
+      hostTopic: '',
+      stateTopic: '',
+      lobbyPlayers: [],
+      joinRetryTimer: null,
+      joinTimeoutTimer: null
     };
 
     let game = null;
@@ -952,12 +950,11 @@
     function initSetup() {
       renderPassCountBtns();
       renderPassPlayers();
-      renderSingleKaijuPicker('host-kaiju-picker', 'host-kaiju-label', () => hostKaijuIdx, (idx) => { hostKaijuIdx = idx; });
-      renderSingleKaijuPicker('join-kaiju-picker', 'join-kaiju-label', () => joinKaijuIdx, (idx) => { joinKaijuIdx = idx; });
+      renderSingleKaijuPicker('host-kaiju-picker', 'host-kaiju-label', () => hostKaijuIdx);
+      renderSingleKaijuPicker('join-kaiju-picker', 'join-kaiju-label', () => joinKaijuIdx);
     }
 
     window.switchMode = (mode) => {
-      currentMode = mode;
       document.getElementById('tab-pass').classList.toggle('active', mode === 'passplay');
       document.getElementById('tab-host').classList.toggle('active', mode === 'host');
       document.getElementById('tab-join').classList.toggle('active', mode === 'join');
@@ -1001,7 +998,7 @@
     window._setPassName = (i, v) => { setupPlayers[i].name = v; };
     window._setPassKaiju = (i, k) => { setupPlayers[i].kaijuIdx = k; renderPassPlayers(); };
 
-    function renderSingleKaijuPicker(pickerId, labelId, getIdx, setIdx) {
+    function renderSingleKaijuPicker(pickerId, labelId, getIdx) {
       const el = document.getElementById(pickerId);
       const lbl = document.getElementById(labelId);
       const cur = getIdx();
@@ -1011,191 +1008,171 @@
         <button type="button" class="kaiju-opt ${cur === idx ? 'selected' : ''}"
           onclick="window._pickSingle('${pickerId}','${labelId}',${idx})">${item.emoji}</button>
       `).join('');
-      el._setIdx = setIdx;
     }
     window._pickSingle = (pId, lId, idx) => {
       if (pId === 'host-kaiju-picker') hostKaijuIdx = idx;
       else joinKaijuIdx = idx;
-      renderSingleKaijuPicker(pId, lId, () => idx, () => {});
+      renderSingleKaijuPicker(pId, lId, () => idx);
     };
 
-    // ==================== PEERJS ONLINE ROOM MULTIPLAYER ====================
+    // ==================== MQTT WSS ONLINE ROOM MULTIPLAYER ====================
+    function makeRandomId(prefix) { return `${prefix}_${Math.random().toString(36).slice(2, 10)}`; }
+    function publishJSON(topic, obj) { if (net.client && net.client.connected) net.client.publish(topic, JSON.stringify(obj), { qos: 0 }); }
+
     window.createOnlineRoom = () => {
-      if (typeof Peer === 'undefined') {
-        showToast('ไม่พบระบบเชื่อมต่อออนไลน์ กรุณาเช็คอินเทอร์เน็ต');
-        return;
-      }
+      if (typeof mqtt === 'undefined') return showToast('โหลดระบบออนไลน์ไม่สำเร็จ กรุณาเช็คอินเทอร์เน็ต');
+      const btn = document.getElementById('host-create-btn');
+      btn.disabled = true; btn.textContent = '⏳ กำลังเปิดห้อง...';
+
       const hostName = (document.getElementById('host-name-input').value || '').trim() || 'หัวหน้าห้อง';
       const code = String(Math.floor(1000 + Math.random() * 9000));
-      const peerId = `kaijutokyo26-${code}`;
+      const myId = makeRandomId('HOST');
 
-      try {
-        if (net.peer) net.peer.destroy();
-        net.role = 'host';
-        net.roomCode = code;
-        net.connections = {};
-        net.lobbyPlayers = [{ peerId: 'HOST', name: hostName, kaijuIdx: hostKaijuIdx, isBot: false }];
+      leaveOnlineLobby(false);
+      net.role = 'host'; net.roomCode = code; net.myPeerId = myId;
+      net.hostTopic = `${TOPIC_PREFIX}/${code}/to-host`;
+      net.stateTopic = `${TOPIC_PREFIX}/${code}/from-host`;
+      net.lobbyPlayers = [{ peerId: myId, name: hostName, kaijuIdx: hostKaijuIdx, isBot: false }];
 
-        const peer = new Peer(peerId);
-        net.peer = peer;
+      const client = mqtt.connect(MQTT_BROKER_URL, { clientId: makeRandomId('kjhost'), clean: true, connectTimeout: 10000, reconnectPeriod: 2000 });
+      net.client = client;
 
-        peer.on('open', () => {
-          net.myPeerId = 'HOST';
+      client.on('connect', () => {
+        client.subscribe(net.hostTopic, { qos: 0 }, (err) => {
+          btn.disabled = false; btn.textContent = '🌐 สร้างห้องและรับเลขห้อง 4 หลัก';
+          if (err) return showToast('ไม่สามารถเปิดรับสัญญาณห้องได้');
           document.getElementById('host-create-step').classList.add('hidden');
           document.getElementById('host-lobby-step').classList.remove('hidden');
           document.getElementById('host-room-code-display').textContent = code;
+          document.getElementById('host-net-status').innerHTML = '🟢 ออนไลน์พร้อมรับเพื่อน';
           renderLobby();
           showToast(`สร้างห้อง ${code} สำเร็จ!`);
+          if (game) broadcastGameState([]);
         });
+      });
 
-        peer.on('connection', (conn) => {
-          conn.on('data', (msg) => handleHostReceivedMsg(conn, msg));
-          conn.on('close', () => {
-            delete net.connections[conn.peer];
-            if (!game) {
-              net.lobbyPlayers = net.lobbyPlayers.filter(p => p.peerId !== conn.peer);
-              broadcastLobby();
-              renderLobby();
-            }
-          });
-        });
-
-        peer.on('error', (err) => {
-          console.error(err);
-          showToast('เกิดข้อผิดพลาดเครือข่าย: ' + (err.type || 'ลองใหม่อีกครั้ง'));
-        });
-      } catch (e) {
-        showToast('ไม่สามารถสร้างห้องได้');
-      }
+      client.on('reconnect', () => { const el = document.getElementById('host-net-status'); if (el) el.innerHTML = '🟡 กำลังเชื่อมต่อใหม่...'; });
+      client.on('error', () => { btn.disabled = false; btn.textContent = '🌐 สร้างห้องและรับเลขห้อง 4 หลัก'; });
+      client.on('message', (topic, payload) => {
+        if (topic !== net.hostTopic) return;
+        try { handleHostMessage(JSON.parse(utf8Decoder.decode(payload))); } catch (e) {}
+      });
     };
 
-    function handleHostReceivedMsg(conn, msg) {
+    function handleHostMessage(msg) {
       if (!msg || !msg.type) return;
       if (msg.type === 'JOIN') {
+        const senderId = msg.senderId;
+        if (!senderId) return;
         if (game) {
-          conn.send({ type: 'ERROR', text: 'เกมเริ่มไปแล้ว!' });
+          if (game.players.find(p => p.peerId === senderId)) broadcastGameState([]);
+          else publishJSON(net.stateTopic, { type: 'JOIN_REJECT', targetId: senderId, text: 'เกมเริ่มไปแล้ว!' });
           return;
         }
-        if (net.lobbyPlayers.length >= 6) {
-          conn.send({ type: 'ERROR', text: 'ห้องเต็มแล้ว (สูงสุด 6 คน)' });
-          return;
+        if (!net.lobbyPlayers.find(p => p.peerId === senderId)) {
+          if (net.lobbyPlayers.length >= 6) {
+            publishJSON(net.stateTopic, { type: 'JOIN_REJECT', targetId: senderId, text: 'ห้องเต็มแล้ว (สูงสุด 6 คน)' });
+            return;
+          }
+          net.lobbyPlayers.push({ peerId: senderId, name: String(msg.name || 'ผู้เล่น').slice(0, 16), kaijuIdx: Number(msg.kaijuIdx) || 0, isBot: false });
         }
-        net.connections[conn.peer] = conn;
-        net.lobbyPlayers.push({
-          peerId: conn.peer,
-          name: (msg.name || 'ผู้เล่น').slice(0, 16),
-          kaijuIdx: Number(msg.kaijuIdx) || 0,
-          isBot: false
-        });
-        conn.send({ type: 'JOIN_OK', roomCode: net.roomCode, yourPeerId: conn.peer, players: net.lobbyPlayers });
-        broadcastLobby();
-        renderLobby();
+        broadcastLobby(); renderLobby();
+      } else if (msg.type === 'RESYNC' && game) {
+        broadcastGameState([]);
       } else if (msg.type === 'ACTION' && game) {
-        handlePlayerAction(conn.peer, msg.action, msg.payload);
+        handlePlayerAction(msg.senderId, msg.action, msg.payload || {});
       }
     }
 
-    function broadcastLobby() {
-      Object.values(net.connections).forEach(c => {
-        if (c.open) c.send({ type: 'LOBBY_UPDATE', players: net.lobbyPlayers });
-      });
-    }
-
-    function broadcastGameState(fxEvents = []) {
-      if (net.role !== 'host') return;
-      const payload = { type: 'STATE_SYNC', state: game, fxEvents };
-      Object.values(net.connections).forEach(c => {
-        if (c.open) c.send(payload);
-      });
-    }
+    function broadcastLobby() { publishJSON(net.stateTopic, { type: 'LOBBY_UPDATE', roomCode: net.roomCode, players: net.lobbyPlayers }); }
+    function broadcastGameState(fxEvents = []) { if (net.role === 'host') publishJSON(net.stateTopic, { type: 'STATE_SYNC', state: game, fxEvents }); }
 
     window.addBotToLobby = () => {
       if (net.lobbyPlayers.length >= 6) return showToast('ห้องเต็ม 6 คนแล้ว!');
-      const usedKaiju = net.lobbyPlayers.map(p => p.kaijuIdx);
-      let kIdx = KAIJU_ROSTER.findIndex((_, i) => !usedKaiju.includes(i));
+      const used = net.lobbyPlayers.map(p => p.kaijuIdx);
+      let kIdx = KAIJU_ROSTER.findIndex((_, i) => !used.includes(i));
       if (kIdx === -1) kIdx = net.lobbyPlayers.length % KAIJU_ROSTER.length;
-      net.lobbyPlayers.push({
-        peerId: `BOT-${Date.now()}-${Math.random().toString(36).slice(2,5)}`,
-        name: `บอท ${KAIJU_ROSTER[kIdx].name}`,
-        kaijuIdx: kIdx,
-        isBot: true
-      });
-      broadcastLobby();
-      renderLobby();
+      net.lobbyPlayers.push({ peerId: makeRandomId('BOT'), name: `บอท ${KAIJU_ROSTER[kIdx].name}`, kaijuIdx: kIdx, isBot: true });
+      broadcastLobby(); renderLobby();
     };
 
     window.joinOnlineRoom = () => {
-      if (typeof Peer === 'undefined') return showToast('ไม่พบระบบเชื่อมต่อออนไลน์');
+      if (typeof mqtt === 'undefined') return showToast('โหลดระบบออนไลน์ไม่สำเร็จ กรุณาเช็คอินเทอร์เน็ต');
       const code = (document.getElementById('join-code-input').value || '').trim();
       if (code.length < 4) return showToast('กรุณาใส่เลขห้อง 4 หลัก');
       const guestName = (document.getElementById('join-name-input').value || '').trim() || 'ผู้ท้าชิง';
 
       const btn = document.getElementById('join-connect-btn');
-      btn.disabled = true;
-      btn.textContent = '⏳ กำลังเชื่อมต่อ...';
+      btn.disabled = true; btn.textContent = '⏳ กำลังเชื่อมต่อเซิร์ฟเวอร์...';
 
-      try {
-        if (net.peer) net.peer.destroy();
-        net.role = 'guest';
-        const peer = new Peer();
-        net.peer = peer;
+      leaveOnlineLobby(false);
+      const myId = makeRandomId('GUEST');
+      net.role = 'guest'; net.roomCode = code; net.myPeerId = myId;
+      net.hostTopic = `${TOPIC_PREFIX}/${code}/to-host`;
+      net.stateTopic = `${TOPIC_PREFIX}/${code}/from-host`;
 
-        peer.on('open', (myId) => {
-          net.myPeerId = myId;
-          const conn = peer.connect(`kaijutokyo26-${code}`);
-          net.hostConn = conn;
+      let joinedConfirmed = false;
+      const client = mqtt.connect(MQTT_BROKER_URL, { clientId: makeRandomId('kjguest'), clean: true, connectTimeout: 10000, reconnectPeriod: 2000 });
+      net.client = client;
 
-          const timeout = setTimeout(() => {
-            if (!conn.open) {
-              btn.disabled = false;
-              btn.textContent = '🔗 เชื่อมต่อเข้าห้อง';
-              showToast('ไม่พบห้องเลขนี้ หรือเชื่อมต่อไม่ได้');
-            }
-          }, 7000);
+      net.joinTimeoutTimer = setTimeout(() => {
+        if (!joinedConfirmed) {
+          btn.disabled = false; btn.textContent = '🔗 เชื่อมต่อเข้าห้อง';
+          leaveOnlineLobby(false);
+          showToast(`ไม่พบห้อง ${code} (ตรวจเลขห้อง หรือให้หัวหน้าห้องเปิดหน้าห้องค้างไว้)`);
+        }
+      }, 12000);
 
-          conn.on('open', () => {
-            clearTimeout(timeout);
-            conn.send({ type: 'JOIN', name: guestName, kaijuIdx: joinKaijuIdx });
-          });
+      client.on('connect', () => {
+        client.subscribe(net.stateTopic, { qos: 0 }, (err) => {
+          if (err) return;
+          if (game) { publishJSON(net.hostTopic, { type: 'RESYNC', senderId: myId }); return; }
+          btn.textContent = `⏳ กำลังขอเข้าห้อง ${code}...`;
+          const sendJoin = () => { if (!joinedConfirmed) publishJSON(net.hostTopic, { type: 'JOIN', senderId: myId, name: guestName, kaijuIdx: joinKaijuIdx }); };
+          sendJoin();
+          net.joinRetryTimer = setInterval(sendJoin, 1500);
+        });
+      });
 
-          conn.on('data', (msg) => {
-            if (msg.type === 'ERROR') {
-              btn.disabled = false;
-              btn.textContent = '🔗 เชื่อมต่อเข้าห้อง';
-              showToast(msg.text);
-            } else if (msg.type === 'JOIN_OK') {
-              btn.disabled = false;
-              btn.textContent = '🔗 เชื่อมต่อเข้าห้อง';
-              net.roomCode = msg.roomCode;
-              net.lobbyPlayers = msg.players;
+      client.on('error', () => {
+        if (!joinedConfirmed) { btn.disabled = false; btn.textContent = '🔗 เชื่อมต่อเข้าห้อง'; showToast('เชื่อมต่อเซิร์ฟเวอร์ห้องไม่ได้'); }
+      });
+
+      client.on('message', (topic, payload) => {
+        if (topic !== net.stateTopic) return;
+        try {
+          const msg = JSON.parse(utf8Decoder.decode(payload));
+          if (msg.type === 'JOIN_REJECT' && msg.targetId === myId) {
+            joinedConfirmed = true; clearTimers(); btn.disabled = false; btn.textContent = '🔗 เชื่อมต่อเข้าห้อง';
+            leaveOnlineLobby(false); showToast(msg.text || 'เข้าห้องไม่ได้');
+          } else if (msg.type === 'LOBBY_UPDATE') {
+            if (!joinedConfirmed && msg.players.some(p => p.peerId === myId)) {
+              joinedConfirmed = true; clearTimers(); btn.disabled = false; btn.textContent = '🔗 เชื่อมต่อเข้าห้อง';
               document.getElementById('join-form-step').classList.add('hidden');
               document.getElementById('join-waiting-step').classList.remove('hidden');
-              document.getElementById('joined-room-code').textContent = msg.roomCode;
-              renderLobby();
-            } else if (msg.type === 'LOBBY_UPDATE') {
-              net.lobbyPlayers = msg.players;
-              renderLobby();
-            } else if (msg.type === 'STATE_SYNC') {
-              const wasNull = !game;
-              game = msg.state;
-              if (wasNull) enterGameScreenUI();
-              renderAllHUD();
-              sync3DSceneToState();
-              if (msg.fxEvents && msg.fxEvents.length) playFXEvents(msg.fxEvents);
+              document.getElementById('joined-room-code').textContent = code;
+              showToast(`เข้าห้อง ${code} สำเร็จ!`);
             }
-          });
-        });
-
-        peer.on('error', () => {
-          btn.disabled = false;
-          btn.textContent = '🔗 เชื่อมต่อเข้าห้อง';
-          showToast('เชื่อมต่อห้องไม่สำเร็จ');
-        });
-      } catch (e) {
-        btn.disabled = false;
-        btn.textContent = '🔗 เชื่อมต่อเข้าห้อง';
-      }
+            if (joinedConfirmed) { net.lobbyPlayers = msg.players; renderLobby(); }
+          } else if (msg.type === 'STATE_SYNC') {
+            if (!joinedConfirmed) {
+              if (!msg.state?.players?.some(p => p.peerId === myId)) return;
+              joinedConfirmed = true; clearTimers();
+            }
+            const wasNull = !game;
+            game = msg.state;
+            if (wasNull) enterGameScreenUI();
+            renderAllHUD(); sync3DSceneToState();
+            if (msg.fxEvents && msg.fxEvents.length) playFXEvents(msg.fxEvents);
+          }
+        } catch (e) {}
+      });
     };
+
+    function clearTimers() {
+      if (net.joinRetryTimer) { clearInterval(net.joinRetryTimer); net.joinRetryTimer = null; }
+      if (net.joinTimeoutTimer) { clearTimeout(net.joinTimeoutTimer); net.joinTimeoutTimer = null; }
+    }
 
     function renderLobby() {
       const html = net.lobbyPlayers.map((p, idx) => {
@@ -1215,14 +1192,12 @@
       document.getElementById('lobby-player-count').textContent = net.lobbyPlayers.length;
     }
 
-    window.copyRoomCode = () => {
-      navigator.clipboard?.writeText(net.roomCode);
-      showToast(`คัดลอกเลขห้อง ${net.roomCode} แล้ว!`);
-    };
+    window.copyRoomCode = () => { navigator.clipboard?.writeText(net.roomCode); showToast(`คัดลอกเลขห้อง ${net.roomCode} แล้ว!`); };
 
-    window.leaveOnlineLobby = () => {
-      if (net.peer) { net.peer.destroy(); net.peer = null; }
-      net.role = 'local';
+    window.leaveOnlineLobby = (resetRole = true) => {
+      clearTimers();
+      if (net.client) { try { net.client.end(true); } catch (e) {} net.client = null; }
+      if (resetRole) net.role = 'local';
       document.getElementById('host-create-step').classList.remove('hidden');
       document.getElementById('host-lobby-step').classList.add('hidden');
       document.getElementById('join-form-step').classList.remove('hidden');
@@ -1231,25 +1206,18 @@
 
     // ==================== GAME START ====================
     window.startPassPlayGame = () => {
-      net.role = 'local';
+      leaveOnlineLobby(true);
       net.roomCode = '';
       const roster = [];
       for (let i = 0; i < setupCount; i++) {
         const sp = setupPlayers[i];
-        roster.push({
-          peerId: 'LOCAL',
-          name: (sp.name || '').trim() || `ผู้เล่น ${i + 1}`,
-          kaijuIdx: sp.kaijuIdx,
-          isBot: false
-        });
+        roster.push({ peerId: 'LOCAL', name: (sp.name || '').trim() || `ผู้เล่น ${i + 1}`, kaijuIdx: sp.kaijuIdx, isBot: false });
       }
       initAuthoritativeGame(roster);
     };
 
     window.startOnlineGame = () => {
-      if (net.lobbyPlayers.length < 2) {
-        return showToast('ต้องมีผู้เล่นอย่างน้อย 2 คน (แนะนำ 3–6 คน หรือกดเพิ่มบอท AI)');
-      }
+      if (net.lobbyPlayers.length < 2) return showToast('ต้องมีผู้เล่นอย่างน้อย 2 คน (แนะนำ 3–6 คน หรือกดเพิ่มบอท AI)');
       initAuthoritativeGame(net.lobbyPlayers);
     };
 
@@ -1257,19 +1225,10 @@
       const players = playerInputs.map((inp, idx) => {
         const k = KAIJU_ROSTER[inp.kaijuIdx];
         return {
-          id: idx,
-          peerId: inp.peerId,
-          isBot: Boolean(inp.isBot),
-          name: inp.name,
-          kaijuIdx: inp.kaijuIdx,
-          emoji: k.emoji,
-          kaijuName: k.name,
+          id: idx, peerId: inp.peerId, isBot: Boolean(inp.isBot), name: inp.name,
+          kaijuIdx: inp.kaijuIdx, emoji: k.emoji, kaijuName: k.name,
           hp: 10, maxHp: 10, baseAtk: 1, vp: 0, coins: 0,
-          items: [],
-          inCity: false,
-          isSetupCityOccupant: false,
-          playedThisRound: false,
-          alive: true
+          items: [], inCity: false, isSetupCityOccupant: false, playedThisRound: false, alive: true
         };
       });
 
@@ -1278,21 +1237,11 @@
       players[randomCityIdx].isSetupCityOccupant = true;
 
       game = {
-        round: 1,
-        activeIdx: randomCityIdx,
-        phase: 1,
-        players,
-        shopOffers: [],
+        round: 1, activeIdx: randomCityIdx, phase: 1, players, shopOffers: [],
         dice: Array.from({ length: 6 }, () => ({ face: 'claw', locked: false })),
-        hasRolledOnce: false,
-        rollsUsed: 0,
-        maxRolls: 3,
-        lastResolution: null,
-        pendingCityDecision: null,
+        hasRolledOnce: false, rollsUsed: 0, maxRolls: 3, lastResolution: null, pendingCityDecision: null,
         arenaCaption: `🏙️ ${players[randomCityIdx].emoji} ${players[randomCityIdx].name} อยู่ในใจกลางเมือง เริ่มตาแรกก่อน!`,
-        logs: [],
-        winner: null,
-        winReason: ''
+        logs: [], winner: null, winReason: ''
       };
 
       pushLog(`🎮 เริ่มศึกโตเกียว 3D! ผู้เล่น ${players.length} คน`, 'turn');
@@ -1306,18 +1255,14 @@
       document.getElementById('setup-screen').classList.add('hidden');
       document.getElementById('game-screen').classList.remove('hidden');
       const badge = document.getElementById('hud-room-badge');
-      if (net.roomCode) {
-        badge.textContent = `ห้อง: ${net.roomCode}`;
-        badge.classList.remove('hidden');
-      } else {
-        badge.classList.add('hidden');
-      }
+      if (net.roomCode) { badge.textContent = `ห้อง: ${net.roomCode}`; badge.classList.remove('hidden'); }
+      else badge.classList.add('hidden');
       init3DWorld();
       init3DDiceTray();
       resize3DRenderers();
     }
 
-    // ==================== AUTHORITATIVE GAME LOGIC (HOST / LOCAL) ====================
+    // ==================== AUTHORITATIVE GAME LOGIC ====================
     function getActivePlayer() { return game.players[game.activeIdx]; }
     function getLivingPlayers() { return game.players.filter(p => p.alive); }
     function getCityOccupant() { return game.players.find(p => p.alive && p.inCity) || null; }
@@ -1325,17 +1270,17 @@
 
     function canMyDeviceControlActive() {
       if (!game || game.winner) return false;
-      if (net.role === 'local') return !getActivePlayer().isBot;
       const p = getActivePlayer();
       if (p.isBot) return false;
+      if (net.role === 'local') return true;
       return p.peerId === net.myPeerId;
     }
 
     function canMyDeviceDecideCity() {
       if (!game || !game.pendingCityDecision) return false;
       const def = game.players[game.pendingCityDecision.defenderId];
-      if (net.role === 'local') return !def.isBot;
       if (def.isBot) return false;
+      if (net.role === 'local') return true;
       return def.peerId === net.myPeerId;
     }
 
@@ -1347,9 +1292,7 @@
     function beginPlayerTurn() {
       const p = getActivePlayer();
       p.playedThisRound = true;
-      game.phase = 1;
-      game.hasRolledOnce = false;
-      game.rollsUsed = 0;
+      game.phase = 1; game.hasRolledOnce = false; game.rollsUsed = 0;
       game.maxRolls = 3 + countItem(p, 'boots');
       game.lastResolution = null;
       game.dice = Array.from({ length: 6 }, () => ({ face: 'claw', locked: false }));
@@ -1372,10 +1315,7 @@
         game.arenaCaption = `🎯 ตาของ ${p.emoji} ${p.name} (รอบนอก) — ซื้อของหรือทอยเต๋า`;
       }
 
-      if (checkWinConditions(fx)) {
-        syncAndRender(fx);
-        return;
-      }
+      if (checkWinConditions(fx)) { syncAndRender(fx); return; }
 
       const pool = [...SHOP_ITEMS].sort(() => Math.random() - 0.5);
       game.shopOffers = pool.slice(0, 3).map(it => ({ ...it }));
@@ -1457,8 +1397,7 @@
         const can = !game.hasRolledOnce || game.dice.some(d => !d.locked);
         if (!can) return;
         const wasFirst = !game.hasRolledOnce;
-        game.rollsUsed++;
-        game.hasRolledOnce = true;
+        game.rollsUsed++; game.hasRolledOnce = true;
         const rolledIndices = [];
         game.dice = game.dice.map((d, i) => {
           if (wasFirst || !d.locked) {
@@ -1498,12 +1437,12 @@
       const counts = { claw: 0, heart: 0, coin: 0, '1': 0, '2': 0, '3': 0 };
       game.dice.forEach(d => counts[d.face]++);
 
-      let vpGained = 0;
+      let diceVp = 0;
       const vpBreak = [];
-      if (counts['1'] >= 3) { const pts = 3 + (counts['1'] - 3); vpGained += pts; vpBreak.push(`1x${counts['1']}(+${pts})`); }
-      if (counts['2'] >= 3) { const pts = 4 + (counts['2'] - 3); vpGained += pts; vpBreak.push(`2x${counts['2']}(+${pts})`); }
-      if (counts['3'] >= 3) { const pts = 5 + (counts['3'] - 3); vpGained += pts; vpBreak.push(`3x${counts['3']}(+${pts})`); }
-      p.vp += vpGained;
+      if (counts['1'] >= 3) { const pts = 3 + (counts['1'] - 3); diceVp += pts; vpBreak.push(`1x${counts['1']}(+${pts})`); }
+      if (counts['2'] >= 3) { const pts = 4 + (counts['2'] - 3); diceVp += pts; vpBreak.push(`2x${counts['2']}(+${pts})`); }
+      if (counts['3'] >= 3) { const pts = 5 + (counts['3'] - 3); diceVp += pts; vpBreak.push(`3x${counts['3']}(+${pts})`); }
+      p.vp += diceVp;
 
       const genBonus = countItem(p, 'coingen');
       const coinsGained = counts.coin + genBonus;
@@ -1522,12 +1461,12 @@
       const fx = [];
       if (hpHealed > 0) fx.push({ kind: 'heal', playerId: p.id, text: `+${hpHealed} ❤️` });
       if (healBlocked) fx.push({ kind: 'popup', playerId: p.id, text: `🚫 ห้ามฮีลในเมือง`, style: 'dmg' });
-      if (vpGained > 0) fx.push({ kind: 'popup', playerId: p.id, text: `+${vpGained} 🏆`, style: 'vp' });
 
       const laserBonus = countItem(p, 'laser');
       let rawDmg = 0;
       const combatEvents = [];
       let attackedCityDef = null, defDied = false, autoCity = false;
+      let koCount = 0;
 
       if (counts.claw > 0) {
         rawDmg = counts.claw + laserBonus;
@@ -1546,6 +1485,7 @@
             const killed = t.hp === 0;
             if (killed) {
               t.alive = false; t.inCity = false;
+              koCount++;
               if (!p.inCity) { defDied = true; p.inCity = true; p.isSetupCityOccupant = false; autoCity = true; }
             }
             combatEvents.push({ targetId: t.id, targetName: t.name, targetEmoji: t.emoji, dmg, blocked: Math.min(rawDmg, def), remainingHp: t.hp, killed });
@@ -1554,21 +1494,36 @@
         }
       }
 
+      // KO Bonus Rule: +3 VP per KO!
+      const koVpGained = koCount * 3;
+      if (koVpGained > 0) {
+        p.vp += koVpGained;
+        vpBreak.push(`KO x${koCount}(+${koVpGained})`);
+      }
+
+      const totalVpGained = diceVp + koVpGained;
+      if (totalVpGained > 0) {
+        fx.push({ kind: 'popup', playerId: p.id, text: koVpGained > 0 ? `+${totalVpGained} 🏆 (KO!)` : `+${totalVpGained} 🏆`, style: 'vp' });
+      }
+
       pushLog(`🎲 ${p.emoji} <strong>${escapeHtml(p.name)}</strong> ทอย: ${game.dice.map(d => DICE_FACES.find(f => f.id === d.face).icon).join(' ')}`);
-      if (vpGained > 0) pushLog(`🏆 ${p.emoji} ได้ +${vpGained} แต้ม (${vpBreak.join(', ')})`, 'vp');
+      if (diceVp > 0) pushLog(`🏆 ${p.emoji} ได้ +${diceVp} แต้ม (${vpBreak.filter(v => !v.startsWith('KO')).join(', ')})`, 'vp');
       if (coinsGained > 0) pushLog(`🪙 ${p.emoji} ได้ +${coinsGained} เหรียญ`, 'shop');
       if (hpHealed > 0) pushLog(`❤️ ${p.emoji} ฟื้นฟู +${hpHealed} HP`, 'heal');
       combatEvents.forEach(ev => {
         pushLog(`⚔️ ${p.emoji} ตี ${ev.targetEmoji} <strong>${escapeHtml(ev.targetName)}</strong> ${ev.dmg} ดาเมจ ${ev.killed ? '💀 ถูกกำจัด!' : `(เหลือ ${ev.remainingHp})`}`, 'combat');
       });
+      if (koVpGained > 0) {
+        pushLog(`💀🏆 ${p.emoji} <strong>${escapeHtml(p.name)}</strong> กำจัดคู่ต่อสู้ (${koCount} KO) รับโบนัส <strong>+${koVpGained} แต้ม!</strong>`, 'vp');
+      }
       if (autoCity) pushLog(`🏙️ ${p.emoji} <strong>${escapeHtml(p.name)}</strong> ยึดใจกลางเมืองอัตโนมัติ!`, 'city');
 
-      if (combatEvents.length > 0) game.arenaCaption = `⚔️ ${p.emoji} ${p.name} โจมตีใส่ ${combatEvents.map(e => e.targetEmoji + e.targetName).join(', ')}!`;
+      if (combatEvents.length > 0) game.arenaCaption = `⚔️ ${p.emoji} ${p.name} โจมตีใส่ ${combatEvents.map(e => e.targetEmoji + e.targetName).join(', ')}!${koVpGained > 0 ? ` (+${koVpGained}🏆 KO!)` : ''}`;
       else if (hpHealed > 0) game.arenaCaption = `❤️ ${p.emoji} ${p.name} ฟื้นฟู +${hpHealed} HP`;
       else game.arenaCaption = `🎲 จบการทอยเต๋าของ ${p.emoji} ${p.name}`;
 
       game.lastResolution = {
-        counts, vpGained, coinsGained, hpHealed, healBlocked, rawDamage: rawDmg, laserBonus,
+        counts, vpGained: totalVpGained, koVpGained, vpBreak, coinsGained, hpHealed, healBlocked, rawDamage: rawDmg, laserBonus,
         combatEvents, autoEnteredCity: autoCity,
         shouldAskCityControl: Boolean(attackedCityDef && !defDied && attackedCityDef.alive),
         attackerId: p.id,
@@ -1583,8 +1538,7 @@
 
     function executeCityDecision(flee) {
       const { attackerId, defenderId } = game.pendingCityDecision;
-      const att = game.players[attackerId];
-      const def = game.players[defenderId];
+      const att = game.players[attackerId], def = game.players[defenderId];
       const fx = [];
       if (flee) {
         def.inCity = false; def.isSetupCityOccupant = false;
@@ -1609,10 +1563,7 @@
         game.winReason = 'เป็นผู้รอดชีวิตคนสุดท้ายในโตเกียว!';
       } else {
         const vpWin = living.find(p => p.vp >= 20);
-        if (vpWin) {
-          game.winner = vpWin;
-          game.winReason = `สะสมครบ ${vpWin.vp} แต้มก่อนใคร!`;
-        }
+        if (vpWin) { game.winner = vpWin; game.winReason = `สะสมครบ ${vpWin.vp} แต้มก่อนใคร!`; }
       }
       if (game.winner) {
         pushLog(`👑🏆 <strong>${game.winner.emoji} ${escapeHtml(game.winner.name)} ชนะเกม!</strong> (${game.winReason})`, 'vp');
@@ -1630,16 +1581,14 @@
       if (net.role === 'host') broadcastGameState(fxEvents);
     }
 
-    // ==================== OPTIONAL AI BOT TURN HANDLER ====================
+    // ==================== AI BOT HANDLER ====================
     function scheduleBotIfNeeded() {
       if (botTimer) { clearTimeout(botTimer); botTimer = null; }
       if (!game || game.winner || net.role === 'guest') return;
 
       if (game.phase === 4 && game.pendingCityDecision) {
         const def = game.players[game.pendingCityDecision.defenderId];
-        if (def.isBot) {
-          botTimer = setTimeout(() => executeCityDecision(def.hp <= 4), 1100);
-        }
+        if (def.isBot) botTimer = setTimeout(() => executeCityDecision(def.hp <= 4), 1100);
         return;
       }
 
@@ -1650,25 +1599,15 @@
         if (!game || game.winner) return;
         if (game.phase === 1) {
           const affordable = game.shopOffers.findIndex(o => p.coins >= o.cost && !(o.unique && countItem(p, o.id) > 0) && !(o.id === 'medkit' && (p.inCity || p.hp >= p.maxHp)));
-          if (affordable !== -1) {
-            handlePlayerAction(p.peerId, 'BUY_ITEM', { slotIdx: affordable });
-          } else {
-            handlePlayerAction(p.peerId, 'FINISH_SHOP', {});
-          }
+          if (affordable !== -1) handlePlayerAction(p.peerId, 'BUY_ITEM', { slotIdx: affordable });
+          else handlePlayerAction(p.peerId, 'FINISH_SHOP', {});
           scheduleBotIfNeeded();
         } else if (game.phase === 2) {
-          if (!game.hasRolledOnce) {
-            handlePlayerAction(p.peerId, 'ROLL_DICE', {});
-            scheduleBotIfNeeded();
-          } else if (game.rollsUsed < game.maxRolls) {
-            game.dice.forEach((d, i) => {
-              if ((d.face === 'claw' || (d.face === 'heart' && !p.inCity && p.hp < 7)) && !d.locked) d.locked = true;
-            });
-            handlePlayerAction(p.peerId, 'ROLL_DICE', {});
-            scheduleBotIfNeeded();
-          } else {
-            handlePlayerAction(p.peerId, 'CONFIRM_DICE', {});
-          }
+          if (!game.hasRolledOnce) { handlePlayerAction(p.peerId, 'ROLL_DICE', {}); scheduleBotIfNeeded(); }
+          else if (game.rollsUsed < game.maxRolls) {
+            game.dice.forEach(d => { if ((d.face === 'claw' || (d.face === 'heart' && !p.inCity && p.hp < 7)) && !d.locked) d.locked = true; });
+            handlePlayerAction(p.peerId, 'ROLL_DICE', {}); scheduleBotIfNeeded();
+          } else handlePlayerAction(p.peerId, 'CONFIRM_DICE', {});
         } else if (game.phase === 3) {
           handlePlayerAction(p.peerId, 'PROCEED_RESOLVE', {});
         }
@@ -1677,13 +1616,8 @@
 
     // ==================== CLIENT ACTION DISPATCHER ====================
     function dispatchAction(action, payload = {}) {
-      if (net.role === 'guest') {
-        if (net.hostConn && net.hostConn.open) {
-          net.hostConn.send({ type: 'ACTION', action, payload });
-        }
-      } else {
-        handlePlayerAction('HOST', action, payload);
-      }
+      if (net.role === 'guest') publishJSON(net.hostTopic, { type: 'ACTION', senderId: net.myPeerId, action, payload });
+      else handlePlayerAction(net.myPeerId || 'LOCAL', action, payload);
     }
 
     window.buyShopItem = (slotIdx) => { if (canMyDeviceControlActive()) dispatchAction('BUY_ITEM', { slotIdx }); };
@@ -1698,35 +1632,25 @@
 
     // ==================== THREE.JS 3D TOKYO WORLD ====================
     let wScene, wCamera, wRenderer;
-    let monsterMeshes = {}; // id -> { group, parts, targetPos, curPos, animState, animTimer }
-    let worldParticles = [];
-    let worldBeams = [];
-    let cameraMode = 'player'; // 'player' | 'overview'
-    let camOrbitOffset = 0;
-    let camShake = 0;
-    let isDraggingWorld = false, lastPointerX = 0;
+    let monsterMeshes = {}, worldParticles = [], worldBeams = [];
+    let cameraMode = 'player', camOrbitOffset = 0, camShake = 0, isDraggingWorld = false, lastPointerX = 0;
 
     function getMonsterTargetWorldPos(p) {
       if (p.inCity && p.alive) return new THREE.Vector3(0, 0, 0);
       const total = game.players.length;
       const angle = -Math.PI * 0.5 + (p.id * 2 * Math.PI) / total;
-      const r = 10.8;
-      return new THREE.Vector3(Math.cos(angle) * r, 0, Math.sin(angle) * r);
+      return new THREE.Vector3(Math.cos(angle) * 10.8, 0, Math.sin(angle) * 10.8);
     }
 
     function init3DWorld() {
       const canvas = document.getElementById('world-3d-canvas');
       if (wRenderer) {
-        // Clear old monster meshes if restarting
         Object.values(monsterMeshes).forEach(m => wScene.remove(m.group));
-        monsterMeshes = {};
-        createAllMonsterMeshes();
-        return;
+        monsterMeshes = {}; createAllMonsterMeshes(); return;
       }
 
       wScene = new THREE.Scene();
       wScene.fog = new THREE.FogExp2(0x3a1c2e, 0.014);
-
       wCamera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.1, 200);
       wCamera.position.set(0, 13, 22);
 
@@ -1736,419 +1660,177 @@
       wRenderer.shadowMap.enabled = true;
       wRenderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
-      // Sunset Sky Dome (Matching Image 2!)
       const skyGeo = new THREE.SphereGeometry(95, 24, 16);
-      const skyCanvas = document.createElement('canvas');
-      skyCanvas.width = 32; skyCanvas.height = 256;
+      const skyCanvas = document.createElement('canvas'); skyCanvas.width = 32; skyCanvas.height = 256;
       const sctx = skyCanvas.getContext('2d');
       const grad = sctx.createLinearGradient(0, 0, 0, 256);
-      grad.addColorStop(0.0, '#1e1b4b');
-      grad.addColorStop(0.32, '#7c2d5c');
-      grad.addColorStop(0.55, '#ea580c');
-      grad.addColorStop(0.75, '#fbbf24');
-      grad.addColorStop(1.0, '#fef08a');
-      sctx.fillStyle = grad;
-      sctx.fillRect(0, 0, 32, 256);
-      const skyTex = new THREE.CanvasTexture(skyCanvas);
-      const skyMat = new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false });
-      wScene.add(new THREE.Mesh(skyGeo, skyMat));
+      grad.addColorStop(0.0, '#1e1b4b'); grad.addColorStop(0.32, '#7c2d5c'); grad.addColorStop(0.55, '#ea580c'); grad.addColorStop(0.75, '#fbbf24'); grad.addColorStop(1.0, '#fef08a');
+      sctx.fillStyle = grad; sctx.fillRect(0, 0, 32, 256);
+      wScene.add(new THREE.Mesh(skyGeo, new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(skyCanvas), side: THREE.BackSide, fog: false })));
 
-      // Sunset Sun Disc
-      const sunMesh = new THREE.Mesh(
-        new THREE.CircleGeometry(7, 32),
-        new THREE.MeshBasicMaterial({ color: 0xfff3b0, fog: false })
-      );
-      sunMesh.position.set(0, 18, -72);
-      wScene.add(sunMesh);
+      const sunMesh = new THREE.Mesh(new THREE.CircleGeometry(7, 32), new THREE.MeshBasicMaterial({ color: 0xfff3b0, fog: false }));
+      sunMesh.position.set(0, 18, -72); wScene.add(sunMesh);
 
-      // Lights
       wScene.add(new THREE.HemisphereLight(0xffb076, 0x1e293b, 0.9));
       const sunLight = new THREE.DirectionalLight(0xffcf87, 1.5);
-      sunLight.position.set(16, 28, -20);
-      sunLight.castShadow = true;
-      sunLight.shadow.mapSize.set(1024, 1024);
-      sunLight.shadow.camera.left = -22; sunLight.shadow.camera.right = 22;
-      sunLight.shadow.camera.top = 22; sunLight.shadow.camera.bottom = -22;
+      sunLight.position.set(16, 28, -20); sunLight.castShadow = true; sunLight.shadow.mapSize.set(1024, 1024);
+      sunLight.shadow.camera.left = -22; sunLight.shadow.camera.right = 22; sunLight.shadow.camera.top = 22; sunLight.shadow.camera.bottom = -22;
       wScene.add(sunLight);
 
-      const cityGlowLight = new THREE.PointLight(0xff7b47, 2.2, 22);
-      cityGlowLight.position.set(0, 3, 0);
-      wScene.add(cityGlowLight);
+      const cityGlowLight = new THREE.PointLight(0xff7b47, 2.2, 22); cityGlowLight.position.set(0, 3, 0); wScene.add(cityGlowLight);
 
-      // Tokyo Bay Water Base
-      const water = new THREE.Mesh(
-        new THREE.CircleGeometry(75, 48),
-        new THREE.MeshStandardMaterial({ color: 0x1d4d6b, roughness: 0.35, metalness: 0.25 })
-      );
-      water.rotation.x = -Math.PI / 2;
-      water.position.y = -0.35;
-      wScene.add(water);
+      const water = new THREE.Mesh(new THREE.CircleGeometry(75, 48), new THREE.MeshStandardMaterial({ color: 0x1d4d6b, roughness: 0.35, metalness: 0.25 }));
+      water.rotation.x = -Math.PI / 2; water.position.y = -0.35; wScene.add(water);
 
-      // Tokyo Island Platform + Cracked Asphalt City Center Reticle Texture (Image 2!)
-      const groundCanvas = document.createElement('canvas');
-      groundCanvas.width = 1024; groundCanvas.height = 1024;
+      const groundCanvas = document.createElement('canvas'); groundCanvas.width = 1024; groundCanvas.height = 1024;
       const gctx = groundCanvas.getContext('2d');
-      gctx.fillStyle = '#363b47';
-      gctx.fillRect(0, 0, 1024, 1024);
+      gctx.fillStyle = '#363b47'; gctx.fillRect(0, 0, 1024, 1024);
+      gctx.strokeStyle = '#525866'; gctx.lineWidth = 42;
+      for (let a = 0; a < 8; a++) { const ang = (a * Math.PI) / 4; gctx.beginPath(); gctx.moveTo(512 + Math.cos(ang) * 185, 512 + Math.sin(ang) * 185); gctx.lineTo(512 + Math.cos(ang) * 512, 512 + Math.sin(ang) * 512); gctx.stroke(); }
+      gctx.strokeStyle = 'rgba(255, 255, 255, 0.25)'; gctx.lineWidth = 5; gctx.setLineDash([18, 16]);
+      gctx.beginPath(); gctx.arc(512, 512, 315, 0, Math.PI * 2); gctx.stroke(); gctx.setLineDash([]);
 
-      // Radial streets & crosswalks
-      gctx.strokeStyle = '#525866';
-      gctx.lineWidth = 42;
-      for (let a = 0; a < 8; a++) {
-        const ang = (a * Math.PI) / 4;
-        gctx.beginPath();
-        gctx.moveTo(512 + Math.cos(ang) * 185, 512 + Math.sin(ang) * 185);
-        gctx.lineTo(512 + Math.cos(ang) * 512, 512 + Math.sin(ang) * 512);
-        gctx.stroke();
-      }
-
-      // Outer dashed road ring
-      gctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
-      gctx.lineWidth = 5;
-      gctx.setLineDash([18, 16]);
-      gctx.beginPath();
-      gctx.arc(512, 512, 315, 0, Math.PI * 2);
-      gctx.stroke();
-      gctx.setLineDash([]);
-
-      // Glowing Orange Target Reticle in Center (Image 2!)
       const radGrad = gctx.createRadialGradient(512, 512, 20, 512, 512, 185);
-      radGrad.addColorStop(0, 'rgba(255, 160, 60, 0.45)');
-      radGrad.addColorStop(0.7, 'rgba(255, 100, 40, 0.22)');
-      radGrad.addColorStop(1, 'rgba(255, 100, 40, 0)');
-      gctx.fillStyle = radGrad;
-      gctx.beginPath(); gctx.arc(512, 512, 185, 0, Math.PI * 2); gctx.fill();
+      radGrad.addColorStop(0, 'rgba(255, 160, 60, 0.45)'); radGrad.addColorStop(0.7, 'rgba(255, 100, 40, 0.22)'); radGrad.addColorStop(1, 'rgba(255, 100, 40, 0)');
+      gctx.fillStyle = radGrad; gctx.beginPath(); gctx.arc(512, 512, 185, 0, Math.PI * 2); gctx.fill();
 
       gctx.strokeStyle = '#ff9f43';
-      [175, 128, 78].forEach((r, idx) => {
-        gctx.lineWidth = idx === 0 ? 10 : 7;
-        gctx.beginPath(); gctx.arc(512, 512, r, 0, Math.PI * 2); gctx.stroke();
-      });
-      gctx.fillStyle = '#ffd166';
-      gctx.beginPath(); gctx.arc(512, 512, 26, 0, Math.PI * 2); gctx.fill();
-
-      // Crosshair notches
+      [175, 128, 78].forEach((r, idx) => { gctx.lineWidth = idx === 0 ? 10 : 7; gctx.beginPath(); gctx.arc(512, 512, r, 0, Math.PI * 2); gctx.stroke(); });
+      gctx.fillStyle = '#ffd166'; gctx.beginPath(); gctx.arc(512, 512, 26, 0, Math.PI * 2); gctx.fill();
       gctx.lineWidth = 10;
-      for (let i = 0; i < 4; i++) {
-        const ang = (i * Math.PI) / 2;
-        gctx.beginPath();
-        gctx.moveTo(512 + Math.cos(ang) * 55, 512 + Math.sin(ang) * 55);
-        gctx.lineTo(512 + Math.cos(ang) * 190, 512 + Math.sin(ang) * 190);
-        gctx.stroke();
-      }
+      for (let i = 0; i < 4; i++) { const ang = (i * Math.PI) / 2; gctx.beginPath(); gctx.moveTo(512 + Math.cos(ang) * 55, 512 + Math.sin(ang) * 55); gctx.lineTo(512 + Math.cos(ang) * 190, 512 + Math.sin(ang) * 190); gctx.stroke(); }
+      gctx.strokeStyle = '#181a20'; gctx.lineWidth = 4;
+      for (let c = 0; c < 10; c++) { let cx = 512, cy = 512; const baseA = (c * Math.PI * 2) / 10 + 0.3; gctx.beginPath(); gctx.moveTo(cx, cy); for (let seg = 0; seg < 5; seg++) { cx += Math.cos(baseA + (Math.random() - 0.5) * 0.7) * 42; cy += Math.sin(baseA + (Math.random() - 0.5) * 0.7) * 42; gctx.lineTo(cx, cy); } gctx.stroke(); }
+      gctx.fillStyle = '#ffe5b4'; gctx.font = 'bold 28px Kanit, sans-serif'; gctx.textAlign = 'center'; gctx.fillText('CITY CENTER / ใจกลางเมือง', 512, 322);
 
-      // Cracks in ground
-      gctx.strokeStyle = '#181a20';
-      gctx.lineWidth = 4;
-      for (let c = 0; c < 10; c++) {
-        let cx = 512, cy = 512;
-        const baseA = (c * Math.PI * 2) / 10 + 0.3;
-        gctx.beginPath(); gctx.moveTo(cx, cy);
-        for (let seg = 0; seg < 5; seg++) {
-          cx += Math.cos(baseA + (Math.random() - 0.5) * 0.7) * 42;
-          cy += Math.sin(baseA + (Math.random() - 0.5) * 0.7) * 42;
-          gctx.lineTo(cx, cy);
-        }
-        gctx.stroke();
-      }
+      const groundTex = new THREE.CanvasTexture(groundCanvas); groundTex.anisotropy = 4;
+      const island = new THREE.Mesh(new THREE.CylinderGeometry(18.5, 19.2, 0.7, 48), new THREE.MeshStandardMaterial({ map: groundTex, roughness: 0.85 }));
+      island.position.y = -0.35; island.receiveShadow = true; wScene.add(island);
 
-      // Label text on ground
-      gctx.fillStyle = '#ffe5b4';
-      gctx.font = 'bold 28px Kanit, sans-serif';
-      gctx.textAlign = 'center';
-      gctx.fillText('CITY CENTER / ใจกลางเมือง', 512, 322);
-
-      const groundTex = new THREE.CanvasTexture(groundCanvas);
-      groundTex.anisotropy = 4;
-      const island = new THREE.Mesh(
-        new THREE.CylinderGeometry(18.5, 19.2, 0.7, 48),
-        new THREE.MeshStandardMaterial({ map: groundTex, roughness: 0.85 })
-      );
-      island.position.y = -0.35;
-      island.receiveShadow = true;
-      wScene.add(island);
-
-      // Stylized Tokyo Skyscrapers Perimeter (outside radius 15.5 so camera & monsters never overlap)
       buildTokyoSkyline();
-
-      // Drag to slightly orbit camera
       canvas.addEventListener('pointerdown', (e) => { isDraggingWorld = true; lastPointerX = e.clientX; });
       window.addEventListener('pointerup', () => { isDraggingWorld = false; });
-      window.addEventListener('pointermove', (e) => {
-        if (!isDraggingWorld) return;
-        const dx = e.clientX - lastPointerX;
-        lastPointerX = e.clientX;
-        camOrbitOffset -= dx * 0.005;
-      });
+      window.addEventListener('pointermove', (e) => { if (!isDraggingWorld) return; camOrbitOffset -= (e.clientX - lastPointerX) * 0.005; lastPointerX = e.clientX; });
 
       createAllMonsterMeshes();
       animate3DWorld();
     }
 
     function makeSignTexture(text, bg, fg) {
-      const c = document.createElement('canvas');
-      c.width = 256; c.height = 96;
+      const c = document.createElement('canvas'); c.width = 256; c.height = 96;
       const ctx = c.getContext('2d');
       ctx.fillStyle = bg; ctx.fillRect(0, 0, 256, 96);
       ctx.strokeStyle = fg; ctx.lineWidth = 8; ctx.strokeRect(4, 4, 248, 88);
-      ctx.fillStyle = fg; ctx.font = 'bold 52px Orbitron, sans-serif';
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = fg; ctx.font = 'bold 52px Orbitron, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText(text, 128, 50);
       return new THREE.CanvasTexture(c);
     }
 
     function buildTokyoSkyline() {
       const bColors = [0x3b4963, 0x4b5d78, 0x2f3b52, 0x5c6b80, 0x7c4d52];
-      const count = 22;
-      for (let i = 0; i < count; i++) {
-        const ang = (i * Math.PI * 2) / count + 0.12;
-        const dist = 15.2 + (i % 3) * 1.4;
-        const w = 1.6 + (i % 3) * 0.55;
-        const h = 3.2 + ((i * 7) % 6) * 0.95;
-        const d = 1.6 + ((i * 3) % 2) * 0.5;
-
-        const mat = new THREE.MeshStandardMaterial({
-          color: bColors[i % bColors.length],
-          roughness: 0.7,
-          emissive: 0x111827,
-          emissiveIntensity: 0.3
-        });
-        const bldg = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
-        bldg.position.set(Math.cos(ang) * dist, h / 2, Math.sin(ang) * dist);
-        bldg.lookAt(0, h / 2, 0);
-        bldg.castShadow = true;
-        bldg.receiveShadow = true;
-        wScene.add(bldg);
-
-        // Neon signs "TOKYO" and "CITY" (matching Image 2!)
+      for (let i = 0; i < 22; i++) {
+        const ang = (i * Math.PI * 2) / 22 + 0.12, dist = 15.2 + (i % 3) * 1.4;
+        const w = 1.6 + (i % 3) * 0.55, h = 3.2 + ((i * 7) % 6) * 0.95, d = 1.6 + ((i * 3) % 2) * 0.5;
+        const bldg = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ color: bColors[i % bColors.length], roughness: 0.7, emissive: 0x111827, emissiveIntensity: 0.3 }));
+        bldg.position.set(Math.cos(ang) * dist, h / 2, Math.sin(ang) * dist); bldg.lookAt(0, h / 2, 0);
+        bldg.castShadow = true; bldg.receiveShadow = true; wScene.add(bldg);
         if (i === 3 || i === 14) {
-          const signTex = makeSignTexture(i === 3 ? 'TOKYO' : 'CITY', '#0f172a', i === 3 ? '#00f0ff' : '#ff2a85');
-          const sign = new THREE.Mesh(
-            new THREE.PlaneGeometry(1.7, 0.65),
-            new THREE.MeshBasicMaterial({ map: signTex })
-          );
-          sign.position.set(0, h / 2 + 0.45, d / 2 + 0.05);
-          bldg.add(sign);
+          const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 0.65), new THREE.MeshBasicMaterial({ map: makeSignTexture(i === 3 ? 'TOKYO' : 'CITY', '#0f172a', i === 3 ? '#00f0ff' : '#ff2a85') }));
+          sign.position.set(0, h / 2 + 0.45, d / 2 + 0.05); bldg.add(sign);
         }
       }
-
-      // Distant silhouette buildings
       for (let i = 0; i < 24; i++) {
-        const ang = (i * Math.PI * 2) / 24;
-        const dist = 30 + (i % 4) * 4;
-        const h = 6 + (i % 5) * 2.5;
-        const m = new THREE.Mesh(
-          new THREE.BoxGeometry(3.2, h, 3.2),
-          new THREE.MeshStandardMaterial({ color: 0x2c2238, roughness: 0.9 })
-        );
-        m.position.set(Math.cos(ang) * dist, h / 2 - 0.5, Math.sin(ang) * dist);
-        wScene.add(m);
+        const ang = (i * Math.PI * 2) / 24, dist = 30 + (i % 4) * 4, h = 6 + (i % 5) * 2.5;
+        const m = new THREE.Mesh(new THREE.BoxGeometry(3.2, h, 3.2), new THREE.MeshStandardMaterial({ color: 0x2c2238, roughness: 0.9 }));
+        m.position.set(Math.cos(ang) * dist, h / 2 - 0.5, Math.sin(ang) * dist); wScene.add(m);
       }
     }
 
-    // ==================== PROCEDURAL 3D KAIJU MODELS (MATCHING MONSTER ROSTER) ====================
     function buildKaiju3DModel(kaijuId, colorHex, accentHex) {
       const group = new THREE.Group();
       const bodyMat = new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.45, metalness: 0.15 });
-      const darkMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6 });
       const glowMat = new THREE.MeshStandardMaterial({ color: accentHex, emissive: accentHex, emissiveIntensity: 0.85, roughness: 0.2 });
       const eyeMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
-
-      const parts = { body: new THREE.Group(), wings: [], tentacles: [], tail: null };
+      const parts = { body: new THREE.Group(), wings: [], tentacles: [] };
 
       if (kaijuId === 'kaiju') {
-        // Green Kaiju with glowing cyan dorsal spikes
-        const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 1.05, 2.0, 10), bodyMat);
-        torso.position.y = 1.2; parts.body.add(torso);
-        const head = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.85, 1.25), bodyMat);
-        head.position.set(0, 2.45, 0.3); parts.body.add(head);
+        const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 1.05, 2.0, 10), bodyMat); torso.position.y = 1.2; parts.body.add(torso);
+        const head = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.85, 1.25), bodyMat); head.position.set(0, 2.45, 0.3); parts.body.add(head);
         const e1 = new THREE.Mesh(new THREE.SphereGeometry(0.11), eyeMat); e1.position.set(-0.32, 2.6, 0.85);
-        const e2 = e1.clone(); e2.position.x = 0.32;
-        parts.body.add(e1, e2);
-        // Cyan spikes
-        for (let s = 0; s < 4; s++) {
-          const sp = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.6, 4), glowMat);
-          sp.rotation.x = -0.7;
-          sp.position.set(0, 2.3 - s * 0.45, -0.65 - s * 0.12);
-          parts.body.add(sp);
-        }
-        const tail = new THREE.Mesh(new THREE.ConeGeometry(0.45, 1.8, 7), bodyMat);
-        tail.rotation.x = -1.25; tail.position.set(0, 0.65, -1.2);
-        parts.body.add(tail); parts.tail = tail;
-        // Arms
+        const e2 = e1.clone(); e2.position.x = 0.32; parts.body.add(e1, e2);
+        for (let s = 0; s < 4; s++) { const sp = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.6, 4), glowMat); sp.rotation.x = -0.7; sp.position.set(0, 2.3 - s * 0.45, -0.65 - s * 0.12); parts.body.add(sp); }
+        const tail = new THREE.Mesh(new THREE.ConeGeometry(0.45, 1.8, 7), bodyMat); tail.rotation.x = -1.25; tail.position.set(0, 0.65, -1.2); parts.body.add(tail);
+        [-1, 1].forEach(side => { const arm = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.85, 0.4), bodyMat); arm.position.set(side * 0.95, 1.55, 0.35); arm.rotation.x = -0.5; parts.body.add(arm); });
+      } else if (kaijuId === 'dragon') {
+        const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.95, 1.9, 10), bodyMat); torso.position.y = 1.25; parts.body.add(torso);
+        const head = new THREE.Mesh(new THREE.ConeGeometry(0.65, 1.3, 6), bodyMat); head.rotation.x = Math.PI / 2; head.position.set(0, 2.45, 0.45); parts.body.add(head);
         [-1, 1].forEach(side => {
-          const arm = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.85, 0.4), bodyMat);
-          arm.position.set(side * 0.95, 1.55, 0.35); arm.rotation.x = -0.5;
-          parts.body.add(arm);
-        });
-      }
-      else if (kaijuId === 'dragon') {
-        // Red Dragon with horns & wings
-        const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.95, 1.9, 10), bodyMat);
-        torso.position.y = 1.25; parts.body.add(torso);
-        const head = new THREE.Mesh(new THREE.ConeGeometry(0.65, 1.3, 6), bodyMat);
-        head.rotation.x = Math.PI / 2; head.position.set(0, 2.45, 0.45);
-        parts.body.add(head);
-        [-1, 1].forEach(side => {
-          const horn = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.7, 5), glowMat);
-          horn.position.set(side * 0.35, 2.85, -0.05); horn.rotation.z = -side * 0.35;
-          parts.body.add(horn);
-
+          const horn = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.7, 5), glowMat); horn.position.set(side * 0.35, 2.85, -0.05); horn.rotation.z = -side * 0.35; parts.body.add(horn);
           const wing = new THREE.Mesh(new THREE.BoxGeometry(1.7, 1.15, 0.08), new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.5 }));
-          wing.position.set(side * 1.45, 1.85, -0.45);
-          wing.rotation.y = side * 0.3;
-          parts.body.add(wing);
-          parts.wings.push({ mesh: wing, side });
+          wing.position.set(side * 1.45, 1.85, -0.45); wing.rotation.y = side * 0.3; parts.body.add(wing); parts.wings.push({ mesh: wing, side });
         });
-      }
-      else if (kaijuId === 'mecha') {
-        // Mecha Robot (Blue/White/Orange + Twin Jetpacks)
+      } else if (kaijuId === 'mecha') {
         const whiteMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.4, roughness: 0.3 });
-        const chest = new THREE.Mesh(new THREE.BoxGeometry(1.45, 1.25, 0.95), bodyMat);
-        chest.position.y = 1.65; parts.body.add(chest);
-        const legs = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.95, 0.75), whiteMat);
-        legs.position.y = 0.55; parts.body.add(legs);
-        const head = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.65, 0.75), whiteMat);
-        head.position.y = 2.6; parts.body.add(head);
-        const visor = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.18, 0.1), glowMat);
-        visor.position.set(0, 2.62, 0.37); parts.body.add(visor);
-        // Twin rockets
+        const chest = new THREE.Mesh(new THREE.BoxGeometry(1.45, 1.25, 0.95), bodyMat); chest.position.y = 1.65; parts.body.add(chest);
+        const legs = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.95, 0.75), whiteMat); legs.position.y = 0.55; parts.body.add(legs);
+        const head = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.65, 0.75), whiteMat); head.position.y = 2.6; parts.body.add(head);
+        const visor = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.18, 0.1), glowMat); visor.position.set(0, 2.62, 0.37); parts.body.add(visor);
         [-0.48, 0.48].forEach(x => {
-          const pack = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.25, 1.1, 8), whiteMat);
-          pack.position.set(x, 2.1, -0.62); pack.rotation.x = -0.18;
-          const tip = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.4, 8), glowMat);
-          tip.position.y = 0.75; pack.add(tip);
-          parts.body.add(pack);
+          const pack = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.25, 1.1, 8), whiteMat); pack.position.set(x, 2.1, -0.62); pack.rotation.x = -0.18;
+          const tip = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.4, 8), glowMat); tip.position.y = 0.75; pack.add(tip); parts.body.add(pack);
         });
-        [-1, 1].forEach(side => {
-          const arm = new THREE.Mesh(new THREE.BoxGeometry(0.42, 1.0, 0.45), bodyMat);
-          arm.position.set(side * 1.0, 1.65, 0.15);
-          parts.body.add(arm);
-        });
-      }
-      else if (kaijuId === 'kraken') {
-        // Teal Kraken with tentacles & yellow eyes
-        const head = new THREE.Mesh(new THREE.SphereGeometry(0.95, 12, 12), bodyMat);
-        head.scale.set(0.9, 1.35, 0.9);
-        head.position.y = 1.95; parts.body.add(head);
-        [-0.35, 0.35].forEach(x => {
-          const eye = new THREE.Mesh(new THREE.SphereGeometry(0.18), eyeMat);
-          eye.position.set(x, 1.75, 0.76);
-          parts.body.add(eye);
-        });
+        [-1, 1].forEach(side => { const arm = new THREE.Mesh(new THREE.BoxGeometry(0.42, 1.0, 0.45), bodyMat); arm.position.set(side * 1.0, 1.65, 0.15); parts.body.add(arm); });
+      } else if (kaijuId === 'kraken') {
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.95, 12, 12), bodyMat); head.scale.set(0.9, 1.35, 0.9); head.position.y = 1.95; parts.body.add(head);
+        [-0.35, 0.35].forEach(x => { const eye = new THREE.Mesh(new THREE.SphereGeometry(0.18), eyeMat); eye.position.set(x, 1.75, 0.76); parts.body.add(eye); });
         for (let t = 0; t < 6; t++) {
-          const ang = (t * Math.PI * 2) / 6;
-          const tent = new THREE.Mesh(new THREE.ConeGeometry(0.22, 1.35, 7), bodyMat);
-          tent.position.set(Math.cos(ang) * 0.85, 0.65, Math.sin(ang) * 0.85);
-          tent.rotation.z = -Math.cos(ang) * 0.75;
-          tent.rotation.x = Math.sin(ang) * 0.75;
-          parts.body.add(tent);
-          parts.tentacles.push(tent);
+          const ang = (t * Math.PI * 2) / 6; const tent = new THREE.Mesh(new THREE.ConeGeometry(0.22, 1.35, 7), bodyMat);
+          tent.position.set(Math.cos(ang) * 0.85, 0.65, Math.sin(ang) * 0.85); tent.rotation.z = -Math.cos(ang) * 0.75; tent.rotation.x = Math.sin(ang) * 0.75;
+          parts.body.add(tent); parts.tentacles.push(tent);
         }
-      }
-      else if (kaijuId === 'scorpion') {
-        // Dark Purple Giant Scorpion with Neon Green Stinger
-        const carapace = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.65, 1.55), bodyMat);
-        carapace.position.y = 0.7; parts.body.add(carapace);
-        [-0.25, 0.25].forEach(x => {
-          const eye = new THREE.Mesh(new THREE.SphereGeometry(0.11), glowMat);
-          eye.position.set(x, 0.92, 0.78); parts.body.add(eye);
-        });
-        // Giant front claws
-        [-1, 1].forEach(side => {
-          const claw = new THREE.Mesh(new THREE.SphereGeometry(0.42, 8, 8), bodyMat);
-          claw.scale.set(0.8, 0.6, 1.4);
-          claw.position.set(side * 0.9, 0.85, 1.05);
-          parts.body.add(claw);
-        });
-        // Curved Tail + Glowing Green Stinger
-        const tailBase = new THREE.Group();
-        tailBase.position.set(0, 1.05, -0.65);
-        for (let seg = 0; seg < 4; seg++) {
-          const s = new THREE.Mesh(new THREE.SphereGeometry(0.26 - seg * 0.03), bodyMat);
-          s.position.set(0, seg * 0.42, -0.25 + seg * 0.22);
-          tailBase.add(s);
-        }
-        const stinger = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.65, 6), glowMat);
-        stinger.rotation.x = Math.PI * 0.7;
-        stinger.position.set(0, 1.65, 0.65);
-        tailBase.add(stinger);
+      } else if (kaijuId === 'scorpion') {
+        const carapace = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.65, 1.55), bodyMat); carapace.position.y = 0.7; parts.body.add(carapace);
+        [-0.25, 0.25].forEach(x => { const eye = new THREE.Mesh(new THREE.SphereGeometry(0.11), glowMat); eye.position.set(x, 0.92, 0.78); parts.body.add(eye); });
+        [-1, 1].forEach(side => { const claw = new THREE.Mesh(new THREE.SphereGeometry(0.42, 8, 8), bodyMat); claw.scale.set(0.8, 0.6, 1.4); claw.position.set(side * 0.9, 0.85, 1.05); parts.body.add(claw); });
+        const tailBase = new THREE.Group(); tailBase.position.set(0, 1.05, -0.65);
+        for (let seg = 0; seg < 4; seg++) { const s = new THREE.Mesh(new THREE.SphereGeometry(0.26 - seg * 0.03), bodyMat); s.position.set(0, seg * 0.42, -0.25 + seg * 0.22); tailBase.add(s); }
+        const stinger = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.65, 6), glowMat); stinger.rotation.x = Math.PI * 0.7; stinger.position.set(0, 1.65, 0.65); tailBase.add(stinger);
         parts.body.add(tailBase);
-        parts.tail = tailBase;
-      }
-      else {
-        // Jellyfish Alien (Translucent dome + glowing brain + electric tentacles)
-        const domeMat = new THREE.MeshStandardMaterial({
-          color: 0xa855f7, emissive: 0x6d28d9, emissiveIntensity: 0.45,
-          transparent: true, opacity: 0.72, roughness: 0.15
-        });
-        const dome = new THREE.Mesh(new THREE.SphereGeometry(1.1, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.58), domeMat);
-        dome.position.y = 1.9; parts.body.add(dome);
-        const brain = new THREE.Mesh(new THREE.SphereGeometry(0.55, 10, 10), new THREE.MeshStandardMaterial({ color: 0xf472b6, emissive: 0xdb2777, emissiveIntensity: 0.5 }));
-        brain.position.y = 2.05; parts.body.add(brain);
-        [-0.36, 0.36].forEach(x => {
-          const eye = new THREE.Mesh(new THREE.SphereGeometry(0.18), glowMat);
-          eye.position.set(x, 1.95, 0.82); parts.body.add(eye);
-        });
-        for (let t = 0; t < 6; t++) {
-          const ang = (t * Math.PI * 2) / 6;
-          const tent = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.02, 1.5, 6), glowMat);
-          tent.position.set(Math.cos(ang) * 0.52, 1.05, Math.sin(ang) * 0.52);
-          parts.body.add(tent);
-          parts.tentacles.push(tent);
-        }
+      } else {
+        const domeMat = new THREE.MeshStandardMaterial({ color: 0xa855f7, emissive: 0x6d28d9, emissiveIntensity: 0.45, transparent: true, opacity: 0.72, roughness: 0.15 });
+        const dome = new THREE.Mesh(new THREE.SphereGeometry(1.1, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.58), domeMat); dome.position.y = 1.9; parts.body.add(dome);
+        const brain = new THREE.Mesh(new THREE.SphereGeometry(0.55, 10, 10), new THREE.MeshStandardMaterial({ color: 0xf472b6, emissive: 0xdb2777, emissiveIntensity: 0.5 })); brain.position.y = 2.05; parts.body.add(brain);
+        [-0.36, 0.36].forEach(x => { const eye = new THREE.Mesh(new THREE.SphereGeometry(0.18), glowMat); eye.position.set(x, 1.95, 0.82); parts.body.add(eye); });
+        for (let t = 0; t < 6; t++) { const ang = (t * Math.PI * 2) / 6; const tent = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.02, 1.5, 6), glowMat); tent.position.set(Math.cos(ang) * 0.52, 1.05, Math.sin(ang) * 0.52); parts.body.add(tent); parts.tentacles.push(tent); }
       }
 
       parts.body.traverse(obj => { if (obj.isMesh) { obj.castShadow = true; obj.receiveShadow = true; } });
       group.add(parts.body);
 
-      // Ground Ring Aura (Active / City King indicator)
-      const ringGeo = new THREE.RingGeometry(1.25, 1.55, 32);
-      const ringMat = new THREE.MeshBasicMaterial({ color: 0x00f0ff, side: THREE.DoubleSide, transparent: true, opacity: 0.0 });
-      const ringMesh = new THREE.Mesh(ringGeo, ringMat);
-      ringMesh.rotation.x = -Math.PI / 2;
-      ringMesh.position.y = 0.05;
-      group.add(ringMesh);
+      const ringMesh = new THREE.Mesh(new THREE.RingGeometry(1.25, 1.55, 32), new THREE.MeshBasicMaterial({ color: 0x00f0ff, side: THREE.DoubleSide, transparent: true, opacity: 0.0 }));
+      ringMesh.rotation.x = -Math.PI / 2; ringMesh.position.y = 0.05; group.add(ringMesh);
 
-      // Billboard Sprite Nameplate above Monster
-      const labelSprite = createNameplateSprite('', '');
-      labelSprite.position.set(0, 3.65, 0);
-      group.add(labelSprite);
-
+      const labelSprite = createNameplateSprite('', ''); labelSprite.position.set(0, 3.65, 0); group.add(labelSprite);
       return { group, parts, ringMesh, labelSprite };
     }
 
     function createNameplateSprite(name, sub) {
-      const c = document.createElement('canvas');
-      c.width = 256; c.height = 96;
+      const c = document.createElement('canvas'); c.width = 256; c.height = 96;
       const tex = new THREE.CanvasTexture(c);
-      const mat = new THREE.SpriteMaterial({ map: tex, depthTest: false });
-      const sp = new THREE.Sprite(mat);
-      sp.scale.set(3.2, 1.2, 1);
-      sp.userData.canvas = c;
-      sp.userData.tex = tex;
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false }));
+      sp.scale.set(3.2, 1.2, 1); sp.userData.canvas = c; sp.userData.tex = tex;
       updateNameplateSprite(sp, name, sub, '#00f0ff');
       return sp;
     }
 
     function updateNameplateSprite(sp, name, sub, borderColor) {
-      const c = sp.userData.canvas;
-      const ctx = c.getContext('2d');
+      const c = sp.userData.canvas, ctx = c.getContext('2d');
       ctx.clearRect(0, 0, 256, 96);
-      ctx.fillStyle = 'rgba(8, 12, 26, 0.85)';
-      ctx.strokeStyle = borderColor;
-      ctx.lineWidth = 5;
-      ctx.beginPath();
-      ctx.roundRect(8, 10, 240, 74, 16);
-      ctx.fill(); ctx.stroke();
-
-      ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 26px Kanit, sans-serif';
-      ctx.textAlign = 'center';
+      ctx.fillStyle = 'rgba(8, 12, 26, 0.85)'; ctx.strokeStyle = borderColor; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.roundRect(8, 10, 240, 74, 16); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ffffff'; ctx.font = 'bold 26px Kanit, sans-serif'; ctx.textAlign = 'center';
       ctx.fillText(name.slice(0, 14), 128, 42);
-
-      ctx.fillStyle = '#ffd166';
-      ctx.font = 'bold 21px Kanit, sans-serif';
+      ctx.fillStyle = '#ffd166'; ctx.font = 'bold 21px Kanit, sans-serif';
       ctx.fillText(sub, 128, 72);
       sp.userData.tex.needsUpdate = true;
     }
@@ -2158,17 +1840,9 @@
         const k = KAIJU_ROSTER[p.kaijuIdx];
         const model = buildKaiju3DModel(k.id, k.color, k.accent);
         const startPos = getMonsterTargetWorldPos(p);
-        model.group.position.copy(startPos);
-        model.group.lookAt(0, 0, 0);
+        model.group.position.copy(startPos); model.group.lookAt(0, 0, 0);
         wScene.add(model.group);
-
-        monsterMeshes[p.id] = {
-          ...model,
-          targetPos: startPos.clone(),
-          curPos: startPos.clone(),
-          animType: null,
-          animTimer: 0
-        };
+        monsterMeshes[p.id] = { ...model, targetPos: startPos.clone(), curPos: startPos.clone(), animType: null, animTimer: 0 };
       });
       sync3DSceneToState();
     }
@@ -2180,77 +1854,48 @@
         const m = monsterMeshes[p.id];
         if (!m) return;
         m.targetPos = getMonsterTargetWorldPos(p);
-
         const isAct = p.id === activeId && p.alive && !game.winner;
         const isWin = game.winner && game.winner.id === p.id;
         const border = !p.alive ? '#ef4444' : isAct ? '#00f0ff' : p.inCity ? '#ff7b47' : '#64748b';
         const subText = !p.alive ? '💀 KO!' : `❤️${p.hp}/${p.maxHp} | 🏆${p.vp}`;
         updateNameplateSprite(m.labelSprite, `${p.inCity && p.alive ? '👑 ' : ''}${p.name}`, subText, border);
-
-        if (isWin) {
-          m.ringMesh.material.color.setHex(0xffd166);
-          m.ringMesh.material.opacity = 0.9;
-        } else if (isAct) {
-          m.ringMesh.material.color.setHex(0x00f0ff);
-          m.ringMesh.material.opacity = 0.8;
-        } else if (p.inCity && p.alive) {
-          m.ringMesh.material.color.setHex(0xff7b47);
-          m.ringMesh.material.opacity = 0.65;
-        } else {
-          m.ringMesh.material.opacity = 0.0;
-        }
+        if (isWin) { m.ringMesh.material.color.setHex(0xffd166); m.ringMesh.material.opacity = 0.9; }
+        else if (isAct) { m.ringMesh.material.color.setHex(0x00f0ff); m.ringMesh.material.opacity = 0.8; }
+        else if (p.inCity && p.alive) { m.ringMesh.material.color.setHex(0xff7b47); m.ringMesh.material.opacity = 0.65; }
+        else { m.ringMesh.material.opacity = 0.0; }
       });
     }
 
-    // ==================== 3D FX EVENTS ====================
     function playFXEvents(events) {
       events.forEach(ev => {
         if (ev.kind === 'sfx') sfx[ev.name]?.();
         else if (ev.kind === 'diceRoll') trigger3DDiceSpin(ev.indices);
-        else if (ev.kind === 'popup') {
-          const m = monsterMeshes[ev.playerId];
-          if (m) spawnWorldPopup(m.curPos, ev.text, ev.style || 'vp');
-        }
+        else if (ev.kind === 'popup') { const m = monsterMeshes[ev.playerId]; if (m) spawnWorldPopup(m.curPos, ev.text, ev.style || 'vp'); }
         else if (ev.kind === 'heal') {
-          sfx.heal();
-          const m = monsterMeshes[ev.playerId];
-          if (m) {
-            m.animType = 'heal'; m.animTimer = 0.7;
-            spawnParticles3D(m.curPos, 0x06d6a0, 14);
-            spawnWorldPopup(m.curPos, ev.text, 'heal');
-          }
-        }
-        else if (ev.kind === 'attack') {
-          sfx.hit();
-          camShake = 0.45;
-          const att = monsterMeshes[ev.attackerId];
-          const tgt = monsterMeshes[ev.targetId];
+          sfx.heal(); const m = monsterMeshes[ev.playerId];
+          if (m) { m.animType = 'heal'; m.animTimer = 0.7; spawnParticles3D(m.curPos, 0x06d6a0, 14); spawnWorldPopup(m.curPos, ev.text, 'heal'); }
+        } else if (ev.kind === 'attack') {
+          sfx.hit(); camShake = 0.45;
+          const att = monsterMeshes[ev.attackerId], tgt = monsterMeshes[ev.targetId];
           if (att && tgt) {
             att.animType = 'attack'; att.animTimer = 0.55;
             spawnBeam3D(att.curPos, tgt.curPos, game.players[ev.attackerId].inCity ? 0xff2a85 : 0x00f0ff);
             setTimeout(() => {
               if (ev.killed) {
-                sfx.kill();
-                tgt.animType = 'death'; tgt.animTimer = 1.0;
-                spawnParticles3D(tgt.curPos, 0xff4757, 26);
-                spawnWorldPopup(tgt.curPos, `💀 -${ev.dmg} KO!`, 'kill');
+                sfx.kill(); tgt.animType = 'death'; tgt.animTimer = 1.0;
+                spawnParticles3D(tgt.curPos, 0xff4757, 26); spawnWorldPopup(tgt.curPos, `💀 -${ev.dmg} KO!`, 'kill');
               } else if (ev.dmg > 0) {
                 tgt.animType = 'hit'; tgt.animTimer = 0.55;
-                spawnParticles3D(tgt.curPos, 0xff7b47, 14);
-                spawnWorldPopup(tgt.curPos, `-${ev.dmg} 💥`, 'dmg');
+                spawnParticles3D(tgt.curPos, 0xff7b47, 14); spawnWorldPopup(tgt.curPos, `-${ev.dmg} 💥`, 'dmg');
               } else {
-                tgt.animType = 'hit'; tgt.animTimer = 0.35;
-                spawnWorldPopup(tgt.curPos, `🛡️ กันได้ 0`, 'block');
+                tgt.animType = 'hit'; tgt.animTimer = 0.35; spawnWorldPopup(tgt.curPos, `🛡️ กันได้ 0`, 'block');
               }
             }, 160);
           }
-        }
-        else if (ev.kind === 'shockwave') {
+        } else if (ev.kind === 'shockwave') {
           spawnParticles3D(new THREE.Vector3(0, 0.5, 0), ev.color || 0x00f0ff, 22);
-        }
-        else if (ev.kind === 'win') {
-          sfx.win();
-          const m = monsterMeshes[ev.winnerId];
+        } else if (ev.kind === 'win') {
+          sfx.win(); const m = monsterMeshes[ev.winnerId];
           if (m) spawnParticles3D(m.curPos, 0xffd166, 35);
           setTimeout(() => showVictoryModal(), 900);
         }
@@ -2260,40 +1905,26 @@
     function spawnBeam3D(fromVec, toVec, colorHex) {
       const start = fromVec.clone().add(new THREE.Vector3(0, 1.8, 0));
       const end = toVec.clone().add(new THREE.Vector3(0, 1.4, 0));
-      const dist = start.distanceTo(end);
-      const beam = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.16, 0.16, dist, 8),
-        new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.95 })
-      );
-      beam.position.copy(start).lerp(end, 0.5);
-      beam.lookAt(end);
-      beam.rotateX(Math.PI / 2);
-      wScene.add(beam);
-      worldBeams.push({ mesh: beam, life: 0.45 });
+      const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, start.distanceTo(end), 8), new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.95 }));
+      beam.position.copy(start).lerp(end, 0.5); beam.lookAt(end); beam.rotateX(Math.PI / 2);
+      wScene.add(beam); worldBeams.push({ mesh: beam, life: 0.45 });
     }
 
     function spawnParticles3D(pos, colorHex, count = 16) {
-      const geo = new THREE.SphereGeometry(0.18, 6, 6);
-      const mat = new THREE.MeshBasicMaterial({ color: colorHex });
+      const geo = new THREE.SphereGeometry(0.18, 6, 6), mat = new THREE.MeshBasicMaterial({ color: colorHex });
       for (let i = 0; i < count; i++) {
-        const p = new THREE.Mesh(geo, mat);
-        p.position.copy(pos).add(new THREE.Vector3(0, 1.2, 0));
-        const vel = new THREE.Vector3((Math.random() - 0.5) * 9, Math.random() * 7 + 2, (Math.random() - 0.5) * 9);
-        wScene.add(p);
-        worldParticles.push({ mesh: p, vel, life: 0.75 });
+        const p = new THREE.Mesh(geo, mat); p.position.copy(pos).add(new THREE.Vector3(0, 1.2, 0)); wScene.add(p);
+        worldParticles.push({ mesh: p, vel: new THREE.Vector3((Math.random() - 0.5) * 9, Math.random() * 7 + 2, (Math.random() - 0.5) * 9), life: 0.75 });
       }
     }
 
     function spawnWorldPopup(worldPos, text, style = 'dmg') {
       if (!wCamera) return;
-      const v = worldPos.clone().add(new THREE.Vector3(0, 3.2, 0));
-      v.project(wCamera);
-      const x = (v.x * 0.5 + 0.5) * window.innerWidth;
-      const y = (-(v.y * 0.5) + 0.5) * window.innerHeight;
+      const v = worldPos.clone().add(new THREE.Vector3(0, 3.2, 0)); v.project(wCamera);
       const div = document.createElement('div');
       div.className = `world-popup ${style}`;
-      div.style.left = `${x}px`;
-      div.style.top = `${y}px`;
+      div.style.left = `${(v.x * 0.5 + 0.5) * window.innerWidth}px`;
+      div.style.top = `${(-(v.y * 0.5) + 0.5) * window.innerHeight}px`;
       div.textContent = text;
       document.getElementById('world-popups').appendChild(div);
       setTimeout(() => div.remove(), 1300);
@@ -2302,194 +1933,115 @@
     function animate3DWorld() {
       requestAnimationFrame(animate3DWorld);
       if (!wRenderer || !game) return;
-      const t = performance.now() * 0.001;
-      const dt = 0.016;
+      const t = performance.now() * 0.001, dt = 0.016;
 
-      // Update Monster positions & animations
       game.players.forEach(p => {
-        const m = monsterMeshes[p.id];
-        if (!m) return;
-        m.curPos.lerp(m.targetPos, 0.09);
-        m.group.position.copy(m.curPos);
+        const m = monsterMeshes[p.id]; if (!m) return;
+        m.curPos.lerp(m.targetPos, 0.09); m.group.position.copy(m.curPos);
+        if (p.inCity && p.alive) m.group.rotation.y += 0.006;
+        else m.group.rotation.y = Math.atan2(-m.curPos.x, -m.curPos.z);
 
-        // Look toward Center City (or toward opponents if inside city)
-        if (p.inCity && p.alive) {
-          m.group.rotation.y += 0.006;
-        } else {
-          const lookTarget = new THREE.Vector3(0, 0, 0);
-          const dx = lookTarget.x - m.curPos.x;
-          const dz = lookTarget.z - m.curPos.z;
-          m.group.rotation.y = Math.atan2(dx, dz);
-        }
-
-        // Idle & Combat Animations
         const body = m.parts.body;
         if (!p.alive) {
-          body.position.y = -0.3;
-          body.rotation.z = 1.35;
-          m.group.scale.setScalar(0.82);
+          body.position.y = -0.3; body.rotation.z = 1.35; m.group.scale.setScalar(0.82);
         } else {
-          body.rotation.z = 0;
-          m.group.scale.setScalar(p.inCity ? 1.15 : 1.0);
+          body.rotation.z = 0; m.group.scale.setScalar(p.inCity ? 1.15 : 1.0);
           body.position.y = Math.sin(t * 3 + p.id) * 0.08;
-
-          if (m.parts.wings.length) {
-            m.parts.wings.forEach(w => { w.mesh.rotation.z = w.side * Math.sin(t * 5) * 0.25; });
-          }
-          if (m.parts.tentacles.length) {
-            m.parts.tentacles.forEach((ten, idx) => { ten.rotation.y = Math.sin(t * 4 + idx) * 0.25; });
-          }
-
+          m.parts.wings.forEach(w => { w.mesh.rotation.z = w.side * Math.sin(t * 5) * 0.25; });
+          m.parts.tentacles.forEach((ten, idx) => { ten.rotation.y = Math.sin(t * 4 + idx) * 0.25; });
           if (m.animTimer > 0) {
             m.animTimer -= dt;
-            if (m.animType === 'attack') {
-              body.position.z = Math.sin(m.animTimer * 12) * 0.9;
-              body.position.y += 0.4;
-            } else if (m.animType === 'hit') {
-              body.position.x = Math.sin(t * 48) * 0.35;
-              body.rotation.x = -0.25;
-            } else if (m.animType === 'heal') {
-              body.position.y += 0.35;
-            }
-          } else {
-            body.position.z = 0; body.position.x = 0; body.rotation.x = 0;
-          }
-
-          if (game.winner && game.winner.id === p.id) {
-            body.position.y = Math.abs(Math.sin(t * 7)) * 1.1;
-          }
+            if (m.animType === 'attack') { body.position.z = Math.sin(m.animTimer * 12) * 0.9; body.position.y += 0.4; }
+            else if (m.animType === 'hit') { body.position.x = Math.sin(t * 48) * 0.35; body.rotation.x = -0.25; }
+            else if (m.animType === 'heal') { body.position.y += 0.35; }
+          } else { body.position.z = 0; body.position.x = 0; body.rotation.x = 0; }
+          if (game.winner && game.winner.id === p.id) body.position.y = Math.abs(Math.sin(t * 7)) * 1.1;
         }
       });
 
-      // Update Particles & Beams
       for (let i = worldParticles.length - 1; i >= 0; i--) {
-        const pt = worldParticles[i];
-        pt.life -= dt;
-        pt.vel.y -= 15 * dt;
-        pt.mesh.position.addScaledVector(pt.vel, dt);
-        pt.mesh.scale.setScalar(Math.max(0.01, pt.life));
+        const pt = worldParticles[i]; pt.life -= dt; pt.vel.y -= 15 * dt;
+        pt.mesh.position.addScaledVector(pt.vel, dt); pt.mesh.scale.setScalar(Math.max(0.01, pt.life));
         if (pt.life <= 0) { wScene.remove(pt.mesh); worldParticles.splice(i, 1); }
       }
       for (let i = worldBeams.length - 1; i >= 0; i--) {
-        const bm = worldBeams[i];
-        bm.life -= dt;
-        bm.mesh.material.opacity = Math.max(0, bm.life * 2);
+        const bm = worldBeams[i]; bm.life -= dt; bm.mesh.material.opacity = Math.max(0, bm.life * 2);
         if (bm.life <= 0) { wScene.remove(bm.mesh); worldBeams.splice(i, 1); }
       }
 
-      // CAMERA: Active Player Perspective!
-      let desiredPos, desiredLook;
-      const act = getActivePlayer();
-      const actMesh = monsterMeshes[act.id];
-
+      let desiredPos, desiredLook = new THREE.Vector3(0, 1.2, 0);
+      const act = getActivePlayer(), actMesh = monsterMeshes[act.id];
       if (cameraMode === 'overview' || !actMesh) {
-        const ang = camOrbitOffset;
-        desiredPos = new THREE.Vector3(Math.sin(ang) * 21, 16, Math.cos(ang) * 21);
-        desiredLook = new THREE.Vector3(0, 1.2, 0);
+        desiredPos = new THREE.Vector3(Math.sin(camOrbitOffset) * 21, 16, Math.cos(camOrbitOffset) * 21);
       } else if (act.inCity && act.alive) {
-        // Active player is in Center City: elevated behind center looking out at rivals
-        const ang = camOrbitOffset;
-        desiredPos = new THREE.Vector3(Math.sin(ang) * 10.5, 9.5, Math.cos(ang) * 10.5);
-        desiredLook = new THREE.Vector3(0, 1.2, 0);
+        desiredPos = new THREE.Vector3(Math.sin(camOrbitOffset) * 10.5, 9.5, Math.cos(camOrbitOffset) * 10.5);
       } else {
-        // Active player is in Outer Ring: over-the-shoulder perspective looking toward City Center!
-        const pPos = actMesh.curPos.clone();
-        const dirOut = pPos.clone().normalize();
-        const camDistOut = 19.2;
+        const dirOut = actMesh.curPos.clone().normalize();
         const baseAngle = Math.atan2(dirOut.z, dirOut.x) + camOrbitOffset * 0.4;
-        desiredPos = new THREE.Vector3(Math.cos(baseAngle) * camDistOut, 7.2, Math.sin(baseAngle) * camDistOut);
-        desiredLook = new THREE.Vector3(0, 1.2, 0);
+        desiredPos = new THREE.Vector3(Math.cos(baseAngle) * 19.2, 7.2, Math.sin(baseAngle) * 19.2);
       }
 
       wCamera.position.lerp(desiredPos, 0.06);
       if (camShake > 0) {
-        wCamera.position.x += (Math.random() - 0.5) * camShake;
-        wCamera.position.y += (Math.random() - 0.5) * camShake;
-        camShake *= 0.86;
-        if (camShake < 0.02) camShake = 0;
+        wCamera.position.x += (Math.random() - 0.5) * camShake; wCamera.position.y += (Math.random() - 0.5) * camShake;
+        camShake *= 0.86; if (camShake < 0.02) camShake = 0;
       }
       wCamera.lookAt(desiredLook);
       wRenderer.render(wScene, wCamera);
     }
 
-    // ==================== THREE.JS 3D DICE TRAY (TYPE 2) ====================
-    let dScene, dCamera, dRenderer, dieCubes = [], dieRings = [];
+    // ==================== 3D DICE TRAY (TYPE 2 — BIGGER & EXACTLY ALIGNED) ====================
+    let dScene, dCamera, dRenderer, dieCubes = [];
     let dRaycaster = new THREE.Raycaster();
     let diceFaceMaterials = [];
+    let diceLayout = { dieSize: 1.75 };
 
-    // Standard BoxGeometry face index mapping (+X=0, -X=1, +Y=2, -Y=3, +Z=4, -Z=5)
-    // Rotations so that each face index points straight toward +Z (camera)!
     const FACE_TARGET_ROT = {
-      'claw':  { x: 0, y: -Math.PI / 2, z: 0 },     // face 0 (+X) -> +Z
-      'heart': { x: 0, y: Math.PI / 2, z: 0 },      // face 1 (-X) -> +Z
-      'coin':  { x: Math.PI / 2, y: 0, z: 0 },      // face 2 (+Y) -> +Z
-      '1':     { x: -Math.PI / 2, y: 0, z: 0 },     // face 3 (-Y) -> +Z
-      '2':     { x: 0, y: 0, z: 0 },                // face 4 (+Z) -> +Z
-      '3':     { x: 0, y: Math.PI, z: 0 }           // face 5 (-Z) -> +Z
+      'claw':  { x: 0, y: -Math.PI / 2, z: 0 },
+      'heart': { x: 0, y: Math.PI / 2, z: 0 },
+      'coin':  { x: Math.PI / 2, y: 0, z: 0 },
+      '1':     { x: -Math.PI / 2, y: 0, z: 0 },
+      '2':     { x: 0, y: 0, z: 0 },
+      '3':     { x: 0, y: Math.PI, z: 0 }
     };
 
     function createDieFaceMaterial(faceObj) {
-      const c = document.createElement('canvas');
-      c.width = 256; c.height = 256;
+      const c = document.createElement('canvas'); c.width = 256; c.height = 256;
       const ctx = c.getContext('2d');
-      ctx.fillStyle = faceObj.bg;
-      ctx.fillRect(0, 0, 256, 256);
-      ctx.strokeStyle = faceObj.fg;
-      ctx.lineWidth = 14;
-      ctx.strokeRect(10, 10, 236, 236);
-
-      ctx.fillStyle = faceObj.fg;
-      ctx.font = 'bold 118px Kanit, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(faceObj.icon, 128, 114);
-
-      ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 34px Kanit, sans-serif';
+      ctx.fillStyle = faceObj.bg; ctx.fillRect(0, 0, 256, 256);
+      ctx.strokeStyle = faceObj.fg; ctx.lineWidth = 14; ctx.strokeRect(10, 10, 236, 236);
+      ctx.fillStyle = faceObj.fg; ctx.font = 'bold 124px Kanit, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(faceObj.icon, 128, 112);
+      ctx.fillStyle = '#ffffff'; ctx.font = 'bold 36px Kanit, sans-serif';
       ctx.fillText(faceObj.label, 128, 208);
-
-      const tex = new THREE.CanvasTexture(c);
-      return new THREE.MeshStandardMaterial({ map: tex, roughness: 0.35, metalness: 0.1 });
+      return new THREE.MeshStandardMaterial({ map: new THREE.CanvasTexture(c), roughness: 0.35, metalness: 0.1 });
     }
 
     function init3DDiceTray() {
       if (dRenderer) return;
       dScene = new THREE.Scene();
-      dCamera = new THREE.PerspectiveCamera(36, 6, 0.1, 100);
-      dCamera.position.set(0, 0.3, 9.2);
+      dCamera = new THREE.PerspectiveCamera(13.5, 5, 0.1, 100);
+      dCamera.position.set(0, 0.08, 16);
 
       dRenderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
       dRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-
-      dScene.add(new THREE.AmbientLight(0xffffff, 1.1));
-      const dir = new THREE.DirectionalLight(0xffe8c2, 1.1);
-      dir.position.set(3, 6, 8);
-      dScene.add(dir);
+      dScene.add(new THREE.AmbientLight(0xffffff, 1.15));
+      const dir = new THREE.DirectionalLight(0xffe8c2, 1.05); dir.position.set(3, 6, 12); dScene.add(dir);
 
       diceFaceMaterials = DICE_FACES.map(f => createDieFaceMaterial(f));
-      const boxGeo = new THREE.BoxGeometry(1.18, 1.18, 1.18);
-      const ringGeo = new THREE.RingGeometry(0.76, 0.9, 24);
+      const boxGeo = new THREE.BoxGeometry(1, 1, 1); // Unit cube scaled dynamically in resizeDiceRenderer
+      const ringGeo = new THREE.RingGeometry(0.62, 0.74, 24);
 
       for (let i = 0; i < 6; i++) {
         const mesh = new THREE.Mesh(boxGeo, diceFaceMaterials);
-        const xPos = (i - 2.5) * 1.95;
-        mesh.position.set(xPos, 0.15, 0);
         dScene.add(mesh);
 
         const ring = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: 0xffd166, side: THREE.DoubleSide, transparent: true, opacity: 0 }));
         ring.rotation.x = -Math.PI / 2;
-        ring.position.set(xPos, -0.68, 0);
         dScene.add(ring);
 
-        dieCubes.push({
-          mesh,
-          ring,
-          xBase: xPos,
-          spinTimer: 0,
-          targetRot: { x: 0, y: 0, z: 0 }
-        });
+        dieCubes.push({ mesh, ring, spinTimer: 0 });
       }
-
       animate3DDice();
     }
 
@@ -2502,6 +2054,7 @@
         dRenderer.domElement.addEventListener('pointerdown', onDiceCanvasPointerDown);
       }
       resizeDiceRenderer();
+      requestAnimationFrame(() => resizeDiceRenderer());
     }
 
     function resizeDiceRenderer() {
@@ -2509,12 +2062,31 @@
       const dom = dRenderer.domElement;
       const parent = dom.parentElement;
       if (!parent) return;
-      const w = parent.clientWidth || 600;
-      const h = parent.clientHeight || 120;
+      const w = parent.clientWidth || 720, h = parent.clientHeight || 158;
       dRenderer.setSize(w, h, false);
-      dCamera.aspect = w / h;
-      dCamera.fov = w < 480 ? 48 : 34;
+
+      const aspect = w / h;
+      const fovDeg = 13.5;
+      const camZ = 16;
+      dCamera.aspect = aspect;
+      dCamera.fov = fovDeg;
+      dCamera.position.set(0, 0.08, camZ);
       dCamera.updateProjectionMatrix();
+
+      // Calculate exact visible world dimensions at z = 0 so every die aligns directly over its label!
+      const visH = 2 * camZ * Math.tan(THREE.MathUtils.degToRad(fovDeg / 2)); // ~3.79 units
+      const visW = visH * aspect;
+      const colW = visW / 6;
+      const dieSize = Math.min(1.88, colW * 0.65);
+      diceLayout = { dieSize };
+
+      dieCubes.forEach((dc, i) => {
+        const xPos = ((i + 0.5) / 6 - 0.5) * visW;
+        dc.mesh.position.x = xPos;
+        dc.ring.position.x = xPos;
+        dc.ring.position.y = -dieSize * 0.54;
+        dc.ring.scale.setScalar(dieSize);
+      });
     }
 
     function onDiceCanvasPointerDown(e) {
@@ -2533,41 +2105,38 @@
     }
 
     function trigger3DDiceSpin(indices) {
-      indices.forEach(i => {
-        if (dieCubes[i]) dieCubes[i].spinTimer = 0.55;
-      });
+      indices.forEach(i => { if (dieCubes[i]) dieCubes[i].spinTimer = 0.55; });
     }
 
     function animate3DDice() {
       requestAnimationFrame(animate3DDice);
       if (!dRenderer || !game || game.phase !== 2) return;
       const dt = 0.016;
+      const sz = diceLayout.dieSize;
 
       game.dice.forEach((d, i) => {
         const dc = dieCubes[i];
         if (!dc) return;
         const tRot = FACE_TARGET_ROT[d.face] || { x: 0, y: 0, z: 0 };
+        const baseY = 0.28;
 
         if (!game.hasRolledOnce) {
-          dc.mesh.rotation.x += 0.015;
-          dc.mesh.rotation.y += 0.02;
-          dc.mesh.position.y = 0.12;
+          dc.mesh.rotation.x += 0.015; dc.mesh.rotation.y += 0.02;
+          dc.mesh.position.y = baseY;
         } else if (dc.spinTimer > 0) {
           dc.spinTimer -= dt;
-          dc.mesh.rotation.x += 0.42;
-          dc.mesh.rotation.y += 0.36;
-          dc.mesh.position.y = 0.15 + Math.abs(Math.sin(dc.spinTimer * 12)) * 0.75;
+          dc.mesh.rotation.x += 0.42; dc.mesh.rotation.y += 0.36;
+          dc.mesh.position.y = baseY + Math.abs(Math.sin(dc.spinTimer * 12)) * 0.45;
         } else {
           dc.mesh.rotation.x += (tRot.x - dc.mesh.rotation.x) * 0.22;
           dc.mesh.rotation.y += (tRot.y - dc.mesh.rotation.y) * 0.22;
           dc.mesh.rotation.z += (tRot.z - dc.mesh.rotation.z) * 0.22;
-          dc.mesh.position.y += ((d.locked ? 0.3 : 0.12) - dc.mesh.position.y) * 0.2;
+          dc.mesh.position.y += ((d.locked ? baseY + 0.14 : baseY) - dc.mesh.position.y) * 0.2;
         }
 
         dc.ring.material.opacity = d.locked && game.hasRolledOnce ? 0.95 : 0;
-        dc.mesh.scale.setScalar(d.locked && game.hasRolledOnce ? 1.07 : 1.0);
+        dc.mesh.scale.setScalar(sz * (d.locked && game.hasRolledOnce ? 1.07 : 1.0));
       });
-
       dRenderer.render(dScene, dCamera);
     }
 
@@ -2593,18 +2162,13 @@
         el.classList.toggle('done', p < game.phase);
       });
 
-      // Left Compact Roster
       const actId = getActivePlayer().id;
       document.getElementById('hud-roster').innerHTML = game.players.map(p => {
         const hpPct = Math.max(0, Math.min(100, (p.hp / p.maxHp) * 100));
         const vpPct = Math.max(0, Math.min(100, (p.vp / 20) * 100));
-        const atkB = countItem(p, 'laser');
-        const def = countItem(p, 'armor');
-        const badge = !p.alive
-          ? '<span class="mini-badge dead">💀</span>'
-          : p.inCity
-            ? '<span class="mini-badge city">🏙️ ในเมือง</span>'
-            : '<span class="mini-badge outer">รอบนอก</span>';
+        const atkB = countItem(p, 'laser'), def = countItem(p, 'armor');
+        const badge = !p.alive ? '<span class="mini-badge dead">💀</span>'
+          : p.inCity ? '<span class="mini-badge city">🏙️ ในเมือง</span>' : '<span class="mini-badge outer">รอบนอก</span>';
 
         return `
           <div class="mini-pc ${p.id === actId && p.alive ? 'active' : ''} ${p.inCity && p.alive ? 'in-city' : ''} ${!p.alive ? 'dead' : ''}">
@@ -2632,13 +2196,9 @@
         `;
       }).join('');
 
-      // Right Compact Log
       document.getElementById('log-feed').innerHTML = game.logs.map(l => `<div class="log-item ${l.category}">${l.html}</div>`).join('');
-
-      // Bottom Dock Workspace
       renderBottomDock();
 
-      // Phase 4 Modal Handling
       if (game.phase === 4 && game.pendingCityDecision) {
         const def = game.players[game.pendingCityDecision.defenderId];
         const att = game.players[game.pendingCityDecision.attackerId];
@@ -2704,8 +2264,7 @@
             <button class="btn btn-primary" ${!myTurn ? 'disabled' : ''} onclick="finishShopPhase()">ข้าม / ไปทอยเต๋า 3D 🎲 ➡️</button>
           </div>
         `;
-      }
-      else if (game.phase === 2) {
+      } else if (game.phase === 2) {
         const left = game.maxRolls - game.rollsUsed;
         const canReroll = myTurn && game.hasRolledOnce && left > 0 && game.dice.some(d => !d.locked);
         dock.innerHTML = `
@@ -2716,7 +2275,7 @@
           <div class="dice-3d-wrap">
             <canvas id="dice-3d-canvas"></canvas>
             <div class="dice-labels-overlay">
-              ${game.dice.map((d, idx) => {
+              ${game.dice.map(d => {
                 const f = DICE_FACES.find(x => x.id === d.face);
                 return `<div class="die-mini-tag ${d.locked ? 'locked' : ''}">${!game.hasRolledOnce ? '❓' : (d.locked ? '🔒 ' : '') + f.label}</div>`;
               }).join('')}
@@ -2733,23 +2292,23 @@
           </div>
         `;
         attachDiceCanvasToDOM();
-      }
-      else if (game.phase === 3 || game.phase === 4) {
+      } else if (game.phase === 3 || game.phase === 4) {
         const res = game.lastResolution;
         if (!res) return;
+        const vpSub = res.koVpGained > 0 ? `<div style="font-size:0.65rem;color:var(--neon-gold);">(รวม KO +${res.koVpGained})</div>` : '';
         dock.innerHTML = `
           <div class="dock-header">
             <div class="dock-turn-who">${p.emoji} ${escapeHtml(p.name)} — ⚡ ผลลัพธ์</div>
             ${waitNote}
           </div>
           <div class="resolve-grid">
-            <div class="resolve-box"><div class="lbl">🏆 แต้ม</div><div class="val" style="color:var(--neon-gold);">+${res.vpGained}</div></div>
+            <div class="resolve-box"><div class="lbl">🏆 แต้ม</div><div class="val" style="color:var(--neon-gold);">+${res.vpGained}</div>${vpSub}</div>
             <div class="resolve-box"><div class="lbl">🪙 เหรียญ</div><div class="val" style="color:#fbbf24;">+${res.coinsGained}</div></div>
             <div class="resolve-box"><div class="lbl">❤️ ฮีล</div><div class="val" style="color:${res.healBlocked ? 'var(--neon-red)' : 'var(--neon-green)'};">${res.healBlocked ? 'ห้ามฮีล' : `+${res.hpHealed}`}</div></div>
             <div class="resolve-box"><div class="lbl">⚔️ โจมตี</div><div class="val" style="color:var(--neon-pink);">${res.rawDamage}</div></div>
           </div>
           <div class="dock-controls">
-            <span class="dock-phase-sub">${game.phase === 4 ? '⏳ รอเจ้าเมืองตัดสินใจว่าจะอยู่ต่อหรือหนี...' : (res.combatEvents.length ? res.combatEvents.map(e => `${e.targetEmoji}-${e.dmg}`).join(' ') : 'จบเฟสทอยเต๋า')}</span>
+            <span class="dock-phase-sub">${game.phase === 4 ? '⏳ รอเจ้าเมืองตัดสินใจว่าจะอยู่ต่อหรือหนี...' : (res.combatEvents.length ? res.combatEvents.map(e => `${e.targetEmoji}-${e.dmg}${e.killed ? '💀' : ''}`).join(' ') : 'จบเฟสทอยเต๋า')}</span>
             ${game.phase === 3 ? `<button class="btn btn-primary" ${!myTurn ? 'disabled' : ''} onclick="proceedResolveAction()">${res.shouldAskCityControl ? 'เข้าเฟสยึดเมือง 🏙️ ➡️' : 'ส่งตาให้คนถัดไป ➡️'}</button>` : ''}
           </div>
         `;
@@ -2792,7 +2351,7 @@
 
     window.resetToSetup = () => {
       if (botTimer) { clearTimeout(botTimer); botTimer = null; }
-      leaveOnlineLobby();
+      leaveOnlineLobby(true);
       document.getElementById('victory-modal').classList.add('hidden');
       document.getElementById('city-modal').classList.add('hidden');
       document.getElementById('game-screen').classList.add('hidden');
@@ -2805,7 +2364,7 @@
       el.className = 'toast';
       el.textContent = msg;
       document.getElementById('toast-container').appendChild(el);
-      setTimeout(() => el.remove(), 2400);
+      setTimeout(() => el.remove(), 2600);
     }
 
     function escapeHtml(str) {
@@ -2817,4 +2376,3 @@
 </body>
 </html>
 ```
-
