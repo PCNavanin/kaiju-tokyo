@@ -1,9 +1,10 @@
+
 ```html
 <!DOCTYPE html>
 <html lang="th">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>KAIJU: King of Tokyo 3D — Online & Pass-and-Play</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -74,6 +75,7 @@
     .btn-danger  { background: linear-gradient(135deg, #ff2a85, #d90429); box-shadow: 0 4px 14px rgba(255, 42, 133, 0.4); }
     .btn-success { background: linear-gradient(135deg, #06d6a0, #059669); box-shadow: 0 4px 14px rgba(6, 214, 160, 0.4); }
     .btn-gold    { background: linear-gradient(135deg, #fbbf24, #ea580c); color: #111; box-shadow: 0 4px 14px rgba(251, 191, 36, 0.4); }
+    .btn-purple  { background: linear-gradient(135deg, #a855f7, #7e22ce); box-shadow: 0 4px 14px rgba(168, 85, 247, 0.38); }
     .btn-ghost   { background: rgba(255, 255, 255, 0.09); border: 1px solid rgba(255, 255, 255, 0.18); }
 
     /* ================= HOME / LOBBY SCREEN ================= */
@@ -301,7 +303,7 @@
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      padding: 8px;
+      padding: 8px env(safe-area-inset-right, 8px) 8px env(safe-area-inset-left, 8px);
       gap: 6px;
     }
     .hud-interactive { pointer-events: auto; }
@@ -516,7 +518,6 @@
     .shop-desc { font-size: 0.76rem; color: #cbd5e1; line-height: 1.3; }
     .shop-card .btn { padding: 7px 10px; font-size: 0.84rem; width: 100%; }
 
-    /* Larger 3D Dice Tray with exact 6-column alignment */
     .dice-3d-wrap {
       position: relative;
       width: 100%;
@@ -577,8 +578,9 @@
     .resolve-box .val { font-size: 1.3rem; font-weight: 800; }
     .resolve-box .lbl { font-size: 0.72rem; color: var(--text-muted); }
 
+    /* ================= MOBILE PORTRAIT (KEEP LIKE USER'S SCREENSHOT) ================= */
     .mobile-log-toggle { display: none; }
-    @media (max-width: 860px) {
+    @media (max-width: 860px) and (orientation: portrait) {
       .hud-middle { flex-direction: column; align-items: stretch; }
       .hud-roster {
         width: 100%;
@@ -600,6 +602,46 @@
       .phase-stepper { display: none; }
     }
 
+    /* ================= MOBILE LANDSCAPE (DESKTOP-LIKE PERIMETER LAYOUT!) ================= */
+    @media (max-height: 540px) and (orientation: landscape) {
+      .hud-layer { padding: 5px env(safe-area-inset-right, 10px) 5px env(safe-area-inset-left, 10px); gap: 4px; }
+      .hud-top { padding: 4px 10px; }
+      .hud-brand strong { font-size: 0.84rem; }
+      .phase-step { font-size: 0.65rem; padding: 2px 6px; }
+      .hud-top-btns .btn { padding: 3px 8px; font-size: 0.72rem; }
+
+      .hud-middle { flex-direction: row; align-items: stretch; }
+      .hud-roster { width: 170px; padding: 5px; gap: 4px; }
+      .mini-pc { padding: 4px 6px; font-size: 0.65rem; }
+      .mini-pc-name { max-width: 82px; }
+      .hud-log { width: 180px; padding: 5px; display: flex; }
+      .hud-log-feed { max-height: none; }
+      .log-item { font-size: 0.63rem; padding: 3px 5px; }
+      .center-toast-caption { font-size: 0.72rem; padding: 3px 10px; }
+
+      .hud-bottom-dock {
+        max-width: 520px;
+        padding: 7px 10px;
+        border-radius: 12px;
+      }
+      .dock-header { margin-bottom: 5px; }
+      .dock-turn-who { font-size: 0.82rem; }
+      .dock-phase-sub { font-size: 0.7rem; }
+      .shop-grid { gap: 6px; margin-bottom: 6px; }
+      .shop-card { padding: 6px 8px; gap: 4px; }
+      .shop-icon { font-size: 1.2rem; }
+      .shop-name { font-size: 0.76rem; }
+      .shop-desc { display: none; } /* Save vertical space on short landscape screen, full desc on tooltip */
+      .shop-card .btn { padding: 4px 6px; font-size: 0.72rem; }
+      .dice-3d-wrap { height: 84px; margin-bottom: 6px; }
+      .die-mini-tag { font-size: 0.62rem; }
+      .dock-controls .btn { padding: 5px 10px; font-size: 0.78rem; }
+      .resolve-grid { gap: 5px; margin-bottom: 6px; }
+      .resolve-box { padding: 4px; }
+      .resolve-box .val { font-size: 1rem; }
+      .resolve-box .lbl { font-size: 0.64rem; }
+    }
+
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -619,8 +661,10 @@
       border-radius: 18px;
       padding: 22px;
       box-shadow: 0 20px 60px rgba(0, 0, 0, 0.75);
+      max-height: 90vh;
+      overflow-y: auto;
     }
-    .modal-box.info { max-width: 650px; border-color: var(--neon-cyan); max-height: 86vh; overflow-y: auto; }
+    .modal-box.info { max-width: 650px; border-color: var(--neon-cyan); }
     .modal-box.victory { border-color: var(--neon-gold); text-align: center; }
     .modal-actions { display: flex; gap: 10px; margin-top: 18px; flex-wrap: wrap; }
     .modal-actions .btn { flex: 1; min-width: 130px; }
@@ -639,6 +683,10 @@
       font-size: 0.86rem;
       z-index: 200;
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+      white-space: nowrap;
+      max-width: 92vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
   </style>
 </head>
@@ -839,9 +887,9 @@
       <div style="font-size:0.88rem; color:#cbd5e1; display:grid; gap:10px;">
         <div><strong style="color:var(--neon-gold);">🏆 เงื่อนไขชนะ:</strong> สะสมครบ <strong>20 แต้ม (VP)</strong> หรือเหลือรอดเป็น <strong>คนสุดท้าย</strong> ชนะทันที!</div>
         <div><strong style="color:var(--neon-gold);">💀 โบนัสกำจัดคู่ต่อสู้ (KO):</strong> หากโจมตีทำให้ผู้เล่นอื่น HP เหลือ 0 ได้ รับทันที <strong>+3 แต้ม (VP)</strong> ต่อ 1 คนที่กำจัดได้!</div>
-        <div><strong style="color:var(--neon-gold);">🏙️ ใจกลางเมือง:</strong> คนที่สุ่มเข้าเมืองตอนเริ่มเกมได้เริ่มตาแรก (ยังไม่ได้โบนัสแต้มจนกว่าจะวนกลับมาตาตัวเอง) • อยู่ครบวงรอบรับ <strong>+2 🏆</strong> (+3 กับมงกุฎ) • <strong>ห้ามฮีล HP จาก ❤️ เด็ดขาด</strong></div>
-        <div><strong style="color:var(--neon-gold);">🎲 ลูกเต๋า 3D:</strong> จิ้ม/คลิกที่ตัวลูกเต๋า 3D เพื่อล็อก (🔒) และทอยใหม่ได้สูงสุด 2 ครั้ง • ⚔️ ตี 1 ดาเมจ • ❤️ ฮีล +1 (นอกเมือง) • 🪙 +1 เหรียญ • 1️⃣2️⃣3️⃣ ครบ 3 ลูกได้ 3/4/5 แต้ม (+1 ต่อลูกที่เกิน)</div>
-        <div><strong style="color:var(--neon-gold);">🎥 มุมกล้อง 3D:</strong> กล้องจะหันตามมุมมองของตัวละครที่เล่นอยู่ในตานั้นโดยอัตโนมัติ (หรือกด 🎥 มุมขวาบนเพื่อดูภาพรวมเมือง)</div>
+        <div><strong style="color:var(--neon-gold);">🏙️ ใจกลางเมือง:</strong> คนที่สุ่มเข้าเมืองตอนเริ่มเกมได้เริ่มตาแรก (ยังไม่ได้โบนัสแต้มจนกว่าจะวนกลับมาตาตัวเอง) • อยู่ครบวงรอบรับ <strong>+5 🏆</strong> (+6 กับมงกุฎ) • <strong>ห้ามฮีล HP จาก ❤️ เด็ดขาด</strong></div>
+        <div><strong style="color:var(--neon-gold);">🛒 ร้านค้า:</strong> หากเหรียญไม่พอซื้อของในร้านเลย ระบบจะข้ามไปเฟสทอยเต๋าให้อัตโนมัติ หรือกด <strong>🔄 รีเฟรชร้าน (1 🪙)</strong> เพื่อสุ่มของใหม่</div>
+        <div><strong style="color:var(--neon-gold);">🎲 ลูกเต๋า 3D:</strong> จิ้ม/คลิกที่ตัวลูกเต๋า 3D เพื่อล็อก (🔒) และทอยใหม่ได้สูงสุด 2 ครั้ง (เมื่อทอยครบจำนวนครั้งจะสรุปผลให้อัตโนมัติ!)</div>
       </div>
     </div>
   </div>
@@ -889,7 +937,7 @@
       { id: 'coingen', icon: '⚙️', name: 'เครื่องผลิตเหรียญ', cost: 2, desc: 'ได้รับ +1 เหรียญเพิ่มทุกครั้งที่จบเฟสทอยเต๋า' },
       { id: 'medkit', icon: '🧪', name: 'ยาฟื้นฟูฉุกเฉิน', cost: 2, desc: 'ใช้ครั้งเดียว ฟื้นฟู HP +3 ทันที (ห้ามใช้ฮีลในเมือง)' },
       { id: 'boots', icon: '🚀', name: 'รองเท้าจรวด', cost: 3, desc: 'เพิ่มสิทธิ์ในการทอยเต๋าใหม่ได้อีก +1 ครั้งต่อเทิร์น' },
-      { id: 'crown', icon: '👑', name: 'มงกุฎราชา', cost: 4, unique: true, desc: 'เมื่ออยู่ในเมืองและวนกลับมาถึงตาตัวเอง ได้แต้ม +3 แทน +2' },
+      { id: 'crown', icon: '👑', name: 'มงกุฎราชา', cost: 4, unique: true, desc: 'เมื่ออยู่ในเมืองและวนกลับมาถึงตาตัวเอง ได้แต้ม +6 แทน +5' },
       { id: 'kaijuheart', icon: '💎', name: 'หัวใจไคจู', cost: 4, unique: true, desc: 'เพิ่ม Max HP เป็น 12 และฮีล +2 HP ทันที (เฉพาะนอกเมือง)' }
     ];
 
@@ -945,6 +993,7 @@
 
     let game = null;
     let botTimer = null;
+    let finalRollTimer = null;
 
     // ==================== SETUP UI LOGIC ====================
     function initSetup() {
@@ -1239,7 +1288,8 @@
       game = {
         round: 1, activeIdx: randomCityIdx, phase: 1, players, shopOffers: [],
         dice: Array.from({ length: 6 }, () => ({ face: 'claw', locked: false })),
-        hasRolledOnce: false, rollsUsed: 0, maxRolls: 3, lastResolution: null, pendingCityDecision: null,
+        hasRolledOnce: false, rollsUsed: 0, maxRolls: 3, isRollingWait: false,
+        lastResolution: null, pendingCityDecision: null,
         arenaCaption: `🏙️ ${players[randomCityIdx].emoji} ${players[randomCityIdx].name} อยู่ในใจกลางเมือง เริ่มตาแรกก่อน!`,
         logs: [], winner: null, winReason: ''
       };
@@ -1268,8 +1318,22 @@
     function getCityOccupant() { return game.players.find(p => p.alive && p.inCity) || null; }
     function countItem(p, id) { return p.items.filter(it => it.id === id).length; }
 
+    function canBuyOffer(p, offer) {
+      if (!offer || p.coins < offer.cost) return false;
+      if (offer.unique && countItem(p, offer.id) > 0) return false;
+      if (offer.id === 'medkit' && (p.inCity || p.hp >= p.maxHp)) return false;
+      return true;
+    }
+
+    // Check if player can buy at least 1 current offer, OR spend 1 coin to refresh and still afford a 2-coin item
+    function canDoAnythingInShop(p) {
+      if (game.shopOffers.some(it => canBuyOffer(p, it))) return true;
+      if (p.coins >= 3) return true; // 1 coin refresh + min 2 coin item
+      return false;
+    }
+
     function canMyDeviceControlActive() {
-      if (!game || game.winner) return false;
+      if (!game || game.winner || game.isRollingWait) return false;
       const p = getActivePlayer();
       if (p.isBot) return false;
       if (net.role === 'local') return true;
@@ -1292,7 +1356,7 @@
     function beginPlayerTurn() {
       const p = getActivePlayer();
       p.playedThisRound = true;
-      game.phase = 1; game.hasRolledOnce = false; game.rollsUsed = 0;
+      game.phase = 1; game.hasRolledOnce = false; game.rollsUsed = 0; game.isRollingWait = false;
       game.maxRolls = 3 + countItem(p, 'boots');
       game.lastResolution = null;
       game.dice = Array.from({ length: 6 }, () => ({ face: 'claw', locked: false }));
@@ -1305,20 +1369,29 @@
           p.isSetupCityOccupant = false;
           game.arenaCaption = `🎯 ตาของ ${p.emoji} ${p.name} (รอบแรกในเมืองยังไม่บวกแต้ม)`;
         } else {
-          const bonus = countItem(p, 'crown') > 0 ? 3 : 2;
+          // Updated Rule: +5 VP (or +6 VP with Crown) when holding Center City back to your turn!
+          const bonus = countItem(p, 'crown') > 0 ? 6 : 5;
           p.vp += bonus;
           game.arenaCaption = `👑 ${p.emoji} ${p.name} ครองใจกลางเมืองครบรอบ! +${bonus} 🏆`;
           pushLog(`👑 ${p.emoji} <strong>${escapeHtml(p.name)}</strong> ครองเมืองครบรอบ ได้รับ <strong>+${bonus} แต้ม</strong>!`, 'vp');
           fx.push({ kind: 'popup', playerId: p.id, text: `+${bonus} 🏆`, style: 'vp' });
         }
       } else {
-        game.arenaCaption = `🎯 ตาของ ${p.emoji} ${p.name} (รอบนอก) — ซื้อของหรือทอยเต๋า`;
+        game.arenaCaption = `🎯 ตาของ ${p.emoji} ${p.name} (รอบนอก)`;
       }
 
       if (checkWinConditions(fx)) { syncAndRender(fx); return; }
 
       const pool = [...SHOP_ITEMS].sort(() => Math.random() - 0.5);
       game.shopOffers = pool.slice(0, 3).map(it => ({ ...it }));
+
+      // Auto-skip Shop Phase if player cannot afford anything (and cannot refresh into a buyable item)
+      if (!canDoAnythingInShop(p)) {
+        game.phase = 2;
+        pushLog(`💸 ${p.emoji} <strong>${escapeHtml(p.name)}</strong> เหรียญไม่พอซื้อของในร้าน — ข้ามไปทอยเต๋า!`, 'shop');
+        game.arenaCaption = `🎲 ${p.emoji} ${p.name} เหรียญไม่พอซื้อของ — ทอยเต๋า 3D!`;
+      }
+
       syncAndRender(fx);
       scheduleBotIfNeeded();
     }
@@ -1352,13 +1425,12 @@
 
       const p = getActivePlayer();
       if (net.role === 'host' && !p.isBot && senderPeerId !== p.peerId) return;
+      if (game.isRollingWait) return;
 
       if (action === 'BUY_ITEM' && game.phase === 1) {
         const idx = payload.slotIdx;
         const offer = game.shopOffers[idx];
-        if (!offer || p.coins < offer.cost) return;
-        if (offer.unique && countItem(p, offer.id) > 0) return;
-        if (offer.id === 'medkit' && (p.inCity || p.hp >= p.maxHp)) return;
+        if (!canBuyOffer(p, offer)) return;
 
         p.coins -= offer.cost;
         const fx = [{ kind: 'sfx', name: 'buy' }];
@@ -1381,11 +1453,34 @@
           if (offer.id === 'boots') game.maxRolls = 3 + countItem(p, 'boots');
           pushLog(`🛒 ${p.emoji} <strong>${escapeHtml(p.name)}</strong> ซื้อ ${offer.icon} ${offer.name}`, 'shop');
         }
+
         const curIds = game.shopOffers.map(o => o.id);
         const candidates = SHOP_ITEMS.filter(it => !curIds.includes(it.id));
         const pool = candidates.length ? candidates : SHOP_ITEMS;
         game.shopOffers[idx] = { ...pool[Math.floor(Math.random() * pool.length)] };
+
+        // Auto-skip to roll phase if player can no longer afford anything
+        if (!canDoAnythingInShop(p)) {
+          game.phase = 2;
+          game.arenaCaption = `🎲 ${p.emoji} ${p.name} พร้อมทอยเต๋า 3D!`;
+        }
         syncAndRender(fx);
+      }
+      else if (action === 'REFRESH_SHOP' && game.phase === 1) {
+        if (p.coins < 1) return;
+        p.coins -= 1;
+        const curIds = game.shopOffers.map(o => o.id);
+        const others = SHOP_ITEMS.filter(it => !curIds.includes(it.id));
+        const pool = (others.length >= 3 ? others : [...SHOP_ITEMS]).sort(() => Math.random() - 0.5);
+        game.shopOffers = pool.slice(0, 3).map(it => ({ ...it }));
+        pushLog(`🔄 ${p.emoji} <strong>${escapeHtml(p.name)}</strong> จ่าย 1🪙 รีเฟรชร้านค้า!`, 'shop');
+
+        if (!canDoAnythingInShop(p)) {
+          game.phase = 2;
+          pushLog(`💸 ${p.emoji} เหรียญไม่พอซื้อของหลังรีเฟรช — ข้ามไปทอยเต๋า!`, 'shop');
+          game.arenaCaption = `🎲 ${p.emoji} ${p.name} กำลังทอยเต๋า 3D!`;
+        }
+        syncAndRender([{ kind: 'sfx', name: 'buy' }]);
       }
       else if (action === 'FINISH_SHOP' && game.phase === 1) {
         game.phase = 2;
@@ -1396,8 +1491,11 @@
         if (game.rollsUsed >= game.maxRolls) return;
         const can = !game.hasRolledOnce || game.dice.some(d => !d.locked);
         if (!can) return;
+
         const wasFirst = !game.hasRolledOnce;
-        game.rollsUsed++; game.hasRolledOnce = true;
+        game.rollsUsed++;
+        game.hasRolledOnce = true;
+
         const rolledIndices = [];
         game.dice = game.dice.map((d, i) => {
           if (wasFirst || !d.locked) {
@@ -1406,7 +1504,21 @@
           }
           return d;
         });
+
+        const isFinalRoll = game.rollsUsed >= game.maxRolls;
+        if (isFinalRoll) game.isRollingWait = true;
+
         syncAndRender([{ kind: 'diceRoll', indices: rolledIndices }, { kind: 'sfx', name: 'roll' }]);
+
+        // Auto-resolve immediately after 3D dice finish spinning on the final roll!
+        if (isFinalRoll) {
+          if (finalRollTimer) clearTimeout(finalRollTimer);
+          finalRollTimer = setTimeout(() => {
+            if (!game || game.winner || game.phase !== 2) return;
+            game.isRollingWait = false;
+            executeDiceResolution();
+          }, 720);
+        }
       }
       else if (action === 'TOGGLE_LOCK' && game.phase === 2 && game.hasRolledOnce) {
         const i = payload.idx;
@@ -1433,6 +1545,7 @@
 
     function executeDiceResolution() {
       game.phase = 3;
+      game.isRollingWait = false;
       const p = getActivePlayer();
       const counts = { claw: 0, heart: 0, coin: 0, '1': 0, '2': 0, '3': 0 };
       game.dice.forEach(d => counts[d.face]++);
@@ -1494,7 +1607,7 @@
         }
       }
 
-      // KO Bonus Rule: +3 VP per KO!
+      // KO Bonus Rule: +3 VP per KO
       const koVpGained = koCount * 3;
       if (koVpGained > 0) {
         p.vp += koVpGained;
@@ -1513,9 +1626,7 @@
       combatEvents.forEach(ev => {
         pushLog(`⚔️ ${p.emoji} ตี ${ev.targetEmoji} <strong>${escapeHtml(ev.targetName)}</strong> ${ev.dmg} ดาเมจ ${ev.killed ? '💀 ถูกกำจัด!' : `(เหลือ ${ev.remainingHp})`}`, 'combat');
       });
-      if (koVpGained > 0) {
-        pushLog(`💀🏆 ${p.emoji} <strong>${escapeHtml(p.name)}</strong> กำจัดคู่ต่อสู้ (${koCount} KO) รับโบนัส <strong>+${koVpGained} แต้ม!</strong>`, 'vp');
-      }
+      if (koVpGained > 0) pushLog(`💀🏆 ${p.emoji} <strong>${escapeHtml(p.name)}</strong> กำจัดคู่ต่อสู้ (${koCount} KO) รับโบนัส <strong>+${koVpGained} แต้ม!</strong>`, 'vp');
       if (autoCity) pushLog(`🏙️ ${p.emoji} <strong>${escapeHtml(p.name)}</strong> ยึดใจกลางเมืองอัตโนมัติ!`, 'city');
 
       if (combatEvents.length > 0) game.arenaCaption = `⚔️ ${p.emoji} ${p.name} โจมตีใส่ ${combatEvents.map(e => e.targetEmoji + e.targetName).join(', ')}!${koVpGained > 0 ? ` (+${koVpGained}🏆 KO!)` : ''}`;
@@ -1581,37 +1692,58 @@
       if (net.role === 'host') broadcastGameState(fxEvents);
     }
 
-    // ==================== AI BOT HANDLER ====================
+    // ==================== AI BOT HANDLER (BUG-FREE) ====================
     function scheduleBotIfNeeded() {
       if (botTimer) { clearTimeout(botTimer); botTimer = null; }
       if (!game || game.winner || net.role === 'guest') return;
 
       if (game.phase === 4 && game.pendingCityDecision) {
         const def = game.players[game.pendingCityDecision.defenderId];
-        if (def.isBot) botTimer = setTimeout(() => executeCityDecision(def.hp <= 4), 1100);
+        if (def.isBot) botTimer = setTimeout(() => executeCityDecision(def.hp <= 4), 1000);
         return;
       }
 
       const p = getActivePlayer();
-      if (!p.isBot) return;
+      if (!p.isBot || game.isRollingWait) return;
 
       botTimer = setTimeout(() => {
-        if (!game || game.winner) return;
+        if (!game || game.winner || game.isRollingWait) return;
+
         if (game.phase === 1) {
-          const affordable = game.shopOffers.findIndex(o => p.coins >= o.cost && !(o.unique && countItem(p, o.id) > 0) && !(o.id === 'medkit' && (p.inCity || p.hp >= p.maxHp)));
-          if (affordable !== -1) handlePlayerAction(p.peerId, 'BUY_ITEM', { slotIdx: affordable });
-          else handlePlayerAction(p.peerId, 'FINISH_SHOP', {});
+          const affordable = game.shopOffers.findIndex(o => canBuyOffer(p, o));
+          if (affordable !== -1) {
+            handlePlayerAction(p.peerId, 'BUY_ITEM', { slotIdx: affordable });
+          } else {
+            handlePlayerAction(p.peerId, 'FINISH_SHOP', {});
+          }
           scheduleBotIfNeeded();
-        } else if (game.phase === 2) {
-          if (!game.hasRolledOnce) { handlePlayerAction(p.peerId, 'ROLL_DICE', {}); scheduleBotIfNeeded(); }
-          else if (game.rollsUsed < game.maxRolls) {
-            game.dice.forEach(d => { if ((d.face === 'claw' || (d.face === 'heart' && !p.inCity && p.hp < 7)) && !d.locked) d.locked = true; });
-            handlePlayerAction(p.peerId, 'ROLL_DICE', {}); scheduleBotIfNeeded();
-          } else handlePlayerAction(p.peerId, 'CONFIRM_DICE', {});
-        } else if (game.phase === 3) {
+        }
+        else if (game.phase === 2) {
+          if (!game.hasRolledOnce) {
+            handlePlayerAction(p.peerId, 'ROLL_DICE', {});
+            if (game.rollsUsed < game.maxRolls) scheduleBotIfNeeded();
+          } else if (game.rollsUsed < game.maxRolls) {
+            // Lock claws or hearts (if outside & hurt)
+            game.dice.forEach(d => {
+              if ((d.face === 'claw' || (d.face === 'heart' && !p.inCity && p.hp < 7)) && !d.locked) {
+                d.locked = true;
+              }
+            });
+            // If ALL 6 dice are locked, confirm immediately instead of looping ROLL_DICE!
+            if (game.dice.every(d => d.locked)) {
+              handlePlayerAction(p.peerId, 'CONFIRM_DICE', {});
+            } else {
+              handlePlayerAction(p.peerId, 'ROLL_DICE', {});
+              if (game.rollsUsed < game.maxRolls) scheduleBotIfNeeded();
+            }
+          } else {
+            handlePlayerAction(p.peerId, 'CONFIRM_DICE', {});
+          }
+        }
+        else if (game.phase === 3) {
           handlePlayerAction(p.peerId, 'PROCEED_RESOLVE', {});
         }
-      }, 950);
+      }, 900);
     }
 
     // ==================== CLIENT ACTION DISPATCHER ====================
@@ -1621,6 +1753,7 @@
     }
 
     window.buyShopItem = (slotIdx) => { if (canMyDeviceControlActive()) dispatchAction('BUY_ITEM', { slotIdx }); };
+    window.refreshShopAction = () => { if (canMyDeviceControlActive()) dispatchAction('REFRESH_SHOP'); };
     window.finishShopPhase = () => { if (canMyDeviceControlActive()) dispatchAction('FINISH_SHOP'); };
     window.rollDiceAction = () => { if (canMyDeviceControlActive()) dispatchAction('ROLL_DICE'); };
     window.confirmDiceAction = () => { if (canMyDeviceControlActive()) dispatchAction('CONFIRM_DICE'); };
@@ -2029,7 +2162,7 @@
       const dir = new THREE.DirectionalLight(0xffe8c2, 1.05); dir.position.set(3, 6, 12); dScene.add(dir);
 
       diceFaceMaterials = DICE_FACES.map(f => createDieFaceMaterial(f));
-      const boxGeo = new THREE.BoxGeometry(1, 1, 1); // Unit cube scaled dynamically in resizeDiceRenderer
+      const boxGeo = new THREE.BoxGeometry(1, 1, 1);
       const ringGeo = new THREE.RingGeometry(0.62, 0.74, 24);
 
       for (let i = 0; i < 6; i++) {
@@ -2073,8 +2206,7 @@
       dCamera.position.set(0, 0.08, camZ);
       dCamera.updateProjectionMatrix();
 
-      // Calculate exact visible world dimensions at z = 0 so every die aligns directly over its label!
-      const visH = 2 * camZ * Math.tan(THREE.MathUtils.degToRad(fovDeg / 2)); // ~3.79 units
+      const visH = 2 * camZ * Math.tan(THREE.MathUtils.degToRad(fovDeg / 2));
       const visW = visH * aspect;
       const colW = visW / 6;
       const dieSize = Math.min(1.88, colW * 0.65);
@@ -2149,6 +2281,7 @@
       resizeDiceRenderer();
     }
     window.addEventListener('resize', resize3DRenderers);
+    window.addEventListener('orientationchange', () => setTimeout(resize3DRenderers, 250));
 
     // ==================== HUD RENDERING ====================
     function renderAllHUD() {
@@ -2227,7 +2360,7 @@
       }
 
       const waitNote = !myTurn
-        ? `<span class="pill" style="border-color:var(--neon-gold); color:var(--neon-gold);">⏳ รอ ${escapeHtml(p.name)} เล่น...</span>`
+        ? `<span class="pill" style="border-color:var(--neon-gold); color:var(--neon-gold);">⏳ ${game.isRollingWait ? 'กำลังสรุปผล...' : `รอ ${escapeHtml(p.name)} เล่น...`}</span>`
         : `<span class="pill">▶ ตาของคุณ!</span>`;
 
       if (game.phase === 1) {
@@ -2248,7 +2381,7 @@
               else if (poor) lbl = `ไม่พอ (${it.cost}🪙)`;
               const disabled = !myTurn || dup || medBlk || poor;
               return `
-                <div class="shop-card">
+                <div class="shop-card" title="${escapeHtml(it.desc)}">
                   <div>
                     <div class="shop-card-top"><span class="shop-icon">${it.icon}</span><span class="shop-price">🪙 ${it.cost}</span></div>
                     <div class="shop-name">${it.name}</div>
@@ -2260,7 +2393,7 @@
             }).join('')}
           </div>
           <div class="dock-controls">
-            <span class="dock-phase-sub">ซื้อไอเทมได้ตามเหรียญที่มี หรือกดข้ามเพื่อทอยเต๋า</span>
+            <button class="btn btn-purple" ${(!myTurn || p.coins < 1) ? 'disabled' : ''} onclick="refreshShopAction()">🔄 รีเฟรชร้าน (1 🪙)</button>
             <button class="btn btn-primary" ${!myTurn ? 'disabled' : ''} onclick="finishShopPhase()">ข้าม / ไปทอยเต๋า 3D 🎲 ➡️</button>
           </div>
         `;
@@ -2282,12 +2415,20 @@
             </div>
           </div>
           <div class="dock-controls">
-            <span class="dock-phase-sub">${!game.hasRolledOnce ? 'กดทอยลูกเต๋า 3D!' : 'แตะที่ลูกเต๋า 3D เพื่อล็อก (🔒) แล้วทอยใหม่'}</span>
+            <span class="dock-phase-sub">
+              ${game.isRollingWait
+                ? '⏳ ทอยครบแล้ว กำลังคำนวณผลลัพธ์...'
+                : !game.hasRolledOnce
+                  ? 'กดทอยลูกเต๋า 3D!'
+                  : 'แตะที่ลูกเต๋า 3D เพื่อล็อก (🔒) แล้วทอยใหม่'}
+            </span>
             <div style="display:flex; gap:8px;">
               ${!game.hasRolledOnce
                 ? `<button class="btn btn-primary" ${!myTurn ? 'disabled' : ''} onclick="rollDiceAction()">🎲 ทอยเต๋า 3D!</button>`
-                : `<button class="btn btn-primary" ${!canReroll ? 'disabled' : ''} onclick="rollDiceAction()">🔄 ทอยใหม่ (${left})</button>
-                   <button class="btn btn-success" ${!myTurn ? 'disabled' : ''} onclick="confirmDiceAction()">✅ ยืนยันผล</button>`}
+                : game.isRollingWait
+                  ? `<button class="btn btn-success" disabled>⏳ กำลังแสดงผล...</button>`
+                  : `<button class="btn btn-primary" ${!canReroll ? 'disabled' : ''} onclick="rollDiceAction()">🔄 ทอยใหม่ (${left})</button>
+                     <button class="btn btn-success" ${!myTurn ? 'disabled' : ''} onclick="confirmDiceAction()">✅ ยืนยันผล</button>`}
             </div>
           </div>
         `;
@@ -2351,6 +2492,7 @@
 
     window.resetToSetup = () => {
       if (botTimer) { clearTimeout(botTimer); botTimer = null; }
+      if (finalRollTimer) { clearTimeout(finalRollTimer); finalRollTimer = null; }
       leaveOnlineLobby(true);
       document.getElementById('victory-modal').classList.add('hidden');
       document.getElementById('city-modal').classList.add('hidden');
